@@ -12,11 +12,17 @@ const TRANSITION_MS = 400;
 const FLOOR_PREFABS = new Set(['rug']);
 const FLOOR_PITCH = 60 * DEG;
 
-// Room view: camera at (0, height, distance), looking at (0, height − 0.2, 0); yaw turns the gaze.
+// Room view: camera at (0, height, distance) looking towards −z, tilted ROOM_PITCH down; yaw turns
+// the gaze. A portrait screen is very tall for its width: the tilt spends that height on the floor
+// (largely under the inventory tray) instead of the ceiling, and centres the furniture band between
+// the top bar and the tray. (Replaces the plan's "look at height − 0.2" rule, which left the top half
+// of a phone screen to the ceiling.)
+const ROOM_PITCH = 18 * DEG;
 export function roomPose(room: RoomDef): Pose {
   const { distance, height, yaw = 0 } = room.view;
   const position = new THREE.Vector3(0, height, distance);
-  const dir = new THREE.Vector3(0, -0.2, -distance).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
+  const dir = new THREE.Vector3(0, -Math.tan(ROOM_PITCH) * distance, -distance)
+    .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
   return { position, target: position.clone().add(dir), maxLook: ROOM_LOOK };
 }
 
@@ -77,12 +83,13 @@ export class CameraRig {
     return this.lookAnim ? this.lookAnim.to : this.look;
   }
 
-  // Portrait phones are narrow: widen the vertical field of view so a room still fits sideways.
+  // Portrait phones are narrow: widen the vertical field of view so a room still fits sideways
+  // (about 66° across on a 390×844 phone, enough for furniture standing by the side walls).
   setAspect(aspect: number): void {
-    const minHFov = 60 * DEG;
+    const minHFov = 66 * DEG;
     const vfov = 2 * Math.atan(Math.tan(minHFov / 2) / aspect);
     this.camera.aspect = aspect;
-    this.camera.fov = Math.min(Math.max(vfov / DEG, 50), 100);
+    this.camera.fov = Math.min(Math.max(vfov / DEG, 50), 112);
     this.camera.updateProjectionMatrix();
   }
 
