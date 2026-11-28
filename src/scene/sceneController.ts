@@ -284,7 +284,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
 
   // ── lost / restored GL context ──
   const overlay = document.createElement('div');
-  overlay.textContent = t('ui.noWebgl');
+  overlay.textContent = t('ui.contextLost');
   overlay.setAttribute('role', 'alert');
   Object.assign(overlay.style, {
     position: 'fixed', inset: '0', display: 'none', alignItems: 'center', justifyContent: 'center',
