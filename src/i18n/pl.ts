@@ -64,6 +64,7 @@ export const pl: Record<TextKey, string> = {
   'ui.escaped': 'Udało się! Dom zegarmistrza został za Tobą.',
   'ui.time': 'Czas: {time}',
   'ui.hintsUsed': 'Podpowiedzi: {count}',
+  'ui.contextLost': 'Chwila… przywracam obraz.',
   'ui.noWebgl': 'Ta przeglądarka nie wyświetla grafiki 3D (WebGL). Spróbuj w innej przeglądarce lub na innym urządzeniu.',
   'ui.confirm': 'Zacząć od nowa? Obecny postęp przepadnie.',
   'ui.cancel': 'Anuluj',

@@ -342,3 +342,25 @@ test('without WebGL the page explains it and mounts no game UI', async ({ page }
   await expect(page.getByRole('alert')).toContainText('WebGL');
   await expect(page.locator('[data-ui]')).toHaveCount(0);
 });
+
+test('a lost WebGL context shows a short notice and the scene comes back after restore', async ({ page }) => {
+  await start(page);
+  const overlay = ui(page, 'context-lost');
+  await expect(overlay).toBeHidden();
+  await page.evaluate(() => {
+    const canvas = document.querySelector('#scene') as HTMLCanvasElement;
+    const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext;
+    const ext = gl.getExtension('WEBGL_lose_context');
+    if (!ext) throw new Error('WEBGL_lose_context missing');
+    (window as unknown as { __lose: WEBGL_lose_context }).__lose = ext;
+    ext.loseContext();
+  });
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveText('Chwila… przywracam obraz.');
+  const before = await page.evaluate(() => window.__escape.scene.frameCount());
+  await page.evaluate(() => (window as unknown as { __lose: WEBGL_lose_context }).__lose.restoreContext());
+  await expect(overlay).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__escape.scene.frameCount())).toBeGreaterThan(before);
+  await waitIdle(page);
+  expect(await rectOf(page, 'coat')).not.toBeNull();
+});
