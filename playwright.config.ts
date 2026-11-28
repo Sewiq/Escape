@@ -11,6 +11,7 @@ const hasWebkit = existsSync(webkit.executablePath());
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  testIgnore: 'pwa.spec.ts', // production-build checks: npm run e2e:pwa (playwright.pwa.config.ts)
   timeout: 120_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
