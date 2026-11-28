@@ -16,6 +16,22 @@ export interface BuiltRoom {
   dispose(): void;
 }
 
+// A door the player can walk through right now: its conditions are met and its key, if any, was used.
+// Such doors stand ajar; locked ones are shut.
+export function doorPassable(node: NodeDef, solved: Id[]): boolean {
+  if (node.mechanism.kind !== 'door') return false;
+  if (!(node.enabledWhen ?? []).every((id) => solved.includes(id))) return false;
+  return node.mechanism.key === undefined || solved.includes(node.id);
+}
+
+const NOOP = (): void => {};
+
+// Plays an event on an instance and runs its animation to the end at once (restoring a saved state).
+function settle(inst: PrefabInstance, e: Parameters<NonNullable<PrefabInstance['onEvent']>>[0]): void {
+  inst.onEvent?.(e, NOOP);
+  for (let i = 0; i < 4 && inst.update?.(10_000); i++);
+}
+
 // The node whose body represents `id`: itself, or its parent for 'none' nodes.
 export function hostOf(level: LevelDef, id: Id): Id {
   const node = level.nodes.find((n) => n.id === id);
@@ -56,7 +72,9 @@ function shell(size: [number, number, number], palette: Palette): THREE.Group {
   return g;
 }
 
-export function buildRoom(level: LevelDef, roomId: Id, palette: Palette, solved: Id[]): BuiltRoom {
+export function buildRoom(
+  level: LevelDef, roomId: Id, palette: Palette, solved: Id[], sequence: Record<Id, Id[]> = {},
+): BuiltRoom {
   const room = level.rooms.find((r) => r.id === roomId);
   if (!room) throw new Error(`unknown room ${roomId}`);
   const group = new THREE.Group();
@@ -74,7 +92,8 @@ export function buildRoom(level: LevelDef, roomId: Id, palette: Palette, solved:
     inst.object.userData.nodeId = node.id;
     group.add(inst.object);
     instances.set(node.id, inst);
-    if (solved.includes(node.id)) inst.setState?.(true);
+    if (node.mechanism.kind === 'door') inst.setState?.(doorPassable(node, solved));
+    else if (solved.includes(node.id)) inst.setState?.(true);
   }
 
   for (const [id, inst] of instances) {
@@ -86,6 +105,8 @@ export function buildRoom(level: LevelDef, roomId: Id, palette: Palette, solved:
     }
     for (const child of nodes.filter((n) => n.parent === id && n.prefab === 'none')) {
       if (child.mechanism.kind === 'dial' && solved.includes(child.id)) inst.setDial?.(child.mechanism.target);
+      // 'none' children have no body of their own: their parent shows their solved state.
+      if (solved.includes(child.id)) settle(inst, { type: 'solved', node: child.id });
       if (child.mechanism.kind !== 'sequence') continue;
       // A real prefab carries its child's parts; the grey box borrows them from a placeholder.
       const borrowed = child.mechanism.parts.some((p) => !inst.parts?.[p])
@@ -100,6 +121,14 @@ export function buildRoom(level: LevelDef, roomId: Id, palette: Palette, solved:
         if (obj) parts.push({ host: id, node: child.id, part: p, object: obj });
       }
     }
+  }
+
+  // Sequences part-way done in a saved game: replay the progress (pressed books, pulled levers).
+  for (const node of nodes) {
+    if (node.mechanism.kind !== 'sequence' || solved.includes(node.id)) continue;
+    const inst = instances.get(hostOf(level, node.id));
+    const count = sequence[node.id]?.length ?? 0;
+    for (let c = 1; inst && c <= count; c++) settle(inst, { type: 'sequenceProgress', node: node.id, count: c });
   }
 
   return {

@@ -4,7 +4,8 @@ import { registerPrefab } from './index';
 import { Animator, box, cyl, mesh, shake, sphere } from './shared';
 
 // Panelled door, 1.0 m wide (frame), 2.15 m tall, anchored at the bottom centre on the wall plane.
-// `solved` (unlocked) swings it ajar; `rejected` rattles it.
+// `solved` (unlocked) swings it ajar; `rejected` rattles it. setState(true) = passable: stands ajar
+// (the scene passes whether the door can be walked through, not just its own solved flag).
 
 const W = 0.86; // leaf width
 const H = 2.0; // leaf height
@@ -64,8 +65,7 @@ export const door: Prefab = (node, palette) => {
     setState(solved) {
       anim.clear();
       body.position.x = 0;
-      // Only key doors have a meaningful "solved" (unlocked) state.
-      setOpen(solved && node.mechanism.kind === 'door' && node.mechanism.key !== undefined);
+      setOpen(solved);
     },
     onEvent(e, done) {
       if (e.type === 'solved') {

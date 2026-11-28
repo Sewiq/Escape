@@ -9,7 +9,7 @@ import { CameraRig, nodePose, roomPose, type Pose } from './cameraRig';
 import { createPalette } from './palette';
 import { pick, type PickCandidate } from './picking';
 import { createRenderer } from './renderer';
-import { buildRoom, hostOf, type BuiltRoom, type PartRef } from './roomBuilder';
+import { buildRoom, doorPassable, hostOf, type BuiltRoom, type PartRef } from './roomBuilder';
 
 export type { SceneController } from './api';
 
@@ -49,7 +49,8 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
   // ── room ──
   function rebuild(): void {
     room?.dispose();
-    room = buildRoom(level, game.getState().room, palette, game.getState().solved);
+    const st = game.getState();
+    room = buildRoom(level, st.room, palette, st.solved, st.sequence);
     scene.add(room.group);
   }
 
@@ -238,9 +239,20 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
     }, FADE_MS);
   }
 
+  // Doors without a key of their own open when their condition is solved (e.g. the code lock):
+  // they get a synthetic `solved` so they swing ajar.
+  function openUnlockedDoors(solvedNode: Id): void {
+    const solved = game.getState().solved;
+    for (const n of level.nodes) {
+      if (n.room !== game.getState().room || n.mechanism.kind !== 'door' || n.mechanism.key !== undefined) continue;
+      if ((n.enabledWhen ?? []).includes(solvedNode) && doorPassable(n, solved)) deliver({ type: 'solved', node: n.id });
+    }
+  }
+
   const unsubscribe = game.subscribe((events) => {
     for (const e of events) {
       if ('node' in e) deliver(e);
+      if (e.type === 'solved') openUnlockedDoors(e.node);
       if (e.type === 'moved') changeRoom();
     }
     requestRender();
