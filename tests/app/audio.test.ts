@@ -115,4 +115,31 @@ describe('with fake AudioContext', () => {
     a.play('take');
     expect(oscillators).toBe(0);
   });
+  it('resumes a context that was suspended after unlock (phone backgrounded) when playing', async () => {
+    install();
+    const Base = g.AudioContext as new () => { state: string; resume(): Promise<void> };
+    let resumes = 0;
+    let instance: { state: string } | null = null;
+    g.AudioContext = class extends Base {
+      constructor() {
+        super();
+        instance = this;
+      }
+      resume() {
+        resumes++;
+        return Promise.reject(new Error('not allowed'));
+      }
+    };
+    const a = createAudio(null);
+    a.unlock();
+    const afterUnlock = resumes;
+    instance!.state = 'suspended';
+    expect(() => a.play('take')).not.toThrow();
+    expect(resumes).toBe(afterUnlock + 1);
+    expect(oscillators).toBeGreaterThan(0);
+    instance!.state = 'running';
+    a.play('tap');
+    expect(resumes).toBe(afterUnlock + 1);
+    await Promise.resolve(); // the rejected resume() must not surface as an unhandled rejection
+  });
 });

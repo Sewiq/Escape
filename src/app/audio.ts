@@ -136,11 +136,21 @@ export function createAudio(storage: AudioStorage | null): {
   let ctx: Ctx | null = null;
   let master: GainNode | null = null;
 
+  // A phone suspends (or iOS "interrupts") the context in the background; ask it to run again.
+  const wake = (c: Ctx): void => {
+    if (c.state === 'running') return;
+    try {
+      c.resume().catch(() => {});
+    } catch {
+      /* ignore */
+    }
+  };
+
   return {
     unlock() {
       try {
         if (ctx) {
-          if (ctx.state === 'suspended') void ctx.resume();
+          wake(ctx);
           return;
         }
         const g = globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
@@ -150,7 +160,7 @@ export function createAudio(storage: AudioStorage | null): {
         master = ctx.createGain();
         master.gain.value = 0.6;
         master.connect(ctx.destination);
-        if (ctx.state === 'suspended') void ctx.resume();
+        wake(ctx);
       } catch {
         ctx = null;
         master = null;
@@ -159,6 +169,7 @@ export function createAudio(storage: AudioStorage | null): {
     play(name) {
       if (muted || !ctx || !master) return;
       try {
+        wake(ctx);
         RECIPES[name](ctx, master, ctx.currentTime);
       } catch {
         /* audio must never break the game */
