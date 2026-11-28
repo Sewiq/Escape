@@ -101,7 +101,7 @@ export function validateLevel(level: LevelDef): string[] {
   for (const e of rejected) {
     if (e.type === 'rejected') errors.push(`solution: node "${e.node}" rejected (${e.reason})`);
   }
-  if (!state.escaped) errors.push(`solution does not end escaped`);
+  if (!state.escaped) errors.push(`level "${level.id}": solution does not end escaped`);
   for (const n of level.nodes) {
     const m = n.mechanism;
     if (m.kind === 'clue' || (m.kind === 'door' && m.key === undefined)) continue;
