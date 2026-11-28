@@ -1,3 +1,4 @@
+import { activeHintNode } from './hints';
 import type { Action, Effect, GameEvent, GameState, Id, LevelDef, NodeDef, RejectReason, Result } from './types';
 
 export function initialState(level: LevelDef): GameState {
@@ -77,9 +78,25 @@ export function reduce(level: LevelDef, state: GameState, action: Action): Resul
       return press(level, state, action.node, action.part);
     case 'setDial':
       return setDial(level, state, action.node, action.minutes);
+    case 'hint':
+      return hint(level, state);
     default:
       return unchanged;
   }
+}
+
+function hint(level: LevelDef, state: GameState): Result {
+  const node = activeHintNode(level, state);
+  if (node === null) return { state, events: [] };
+  const entry = level.hints.find((h) => h.node === node)!;
+  const current = state.hintLevel[node] ?? 0;
+  const next = Math.min(current + 1, 3) as 1 | 2 | 3;
+  const event: GameEvent = { type: 'hint', node, level: next, text: entry.texts[next - 1]! };
+  if (current >= 3) return { state, events: [event] };
+  return {
+    state: { ...state, hintLevel: { ...state.hintLevel, [node]: next }, hintsUsed: state.hintsUsed + 1 },
+    events: [event],
+  };
 }
 
 type Lookup = { node: NodeDef } | { result: Result };

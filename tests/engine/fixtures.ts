@@ -48,8 +48,19 @@ export const tinyLevel: LevelDef = {
       mechanism: { kind: 'door', to: 'EXIT', key: 'gem' },
     },
   ],
-  hints: [],
-  solution: [],
+  hints: [
+    { node: 'coat', texts: ['hint.coat.1', 'hint.coat.2', 'hint.coat.3'] },
+    { node: 'box', texts: ['hint.box.1', 'hint.box.2', 'hint.box.3'] },
+    { node: 'exit', texts: ['hint.exit.1', 'hint.exit.2', 'hint.exit.3'] },
+  ],
+  solution: [
+    { type: 'tap', node: 'coat' },
+    { type: 'select', item: 'key' },
+    { type: 'tap', node: 'box' },
+    { type: 'tap', node: 'door-ab' },
+    { type: 'select', item: 'gem' },
+    { type: 'tap', node: 'exit' },
+  ],
 };
 
 export const tinyLevelWithPebble: LevelDef = {

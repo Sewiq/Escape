@@ -137,3 +137,30 @@ describe('items, doors and conditions', () => {
     });
   });
 });
+
+describe('keyed door between rooms', () => {
+  const keyedLevel: LevelDef = {
+    ...tinyLevel,
+    nodes: tinyLevel.nodes.map((n) =>
+      n.id === 'door-ab' ? { ...n, enabledWhen: undefined, mechanism: { kind: 'door', to: 'b', key: 'gem' } } : n,
+    ),
+    items: tinyLevel.items,
+  };
+  test('unlocking a keyed non-EXIT door only unlocks it; a second tap moves through', () => {
+    const withGem = playOn(keyedLevel, [
+      ...openBox,
+      { type: 'select', item: 'gem' },
+    ]);
+    const r1 = reduce(keyedLevel, withGem, { type: 'tap', node: 'door-ab' });
+    expect(r1.state.room).toBe('a');
+    expect(r1.state.solved).toContain('door-ab');
+    expect(r1.state.escaped).toBe(false);
+    expect(r1.events).toEqual([
+      { type: 'itemUsed', node: 'door-ab', item: 'gem', consumed: true },
+      { type: 'solved', node: 'door-ab' },
+    ]);
+    const r2 = reduce(keyedLevel, r1.state, { type: 'tap', node: 'door-ab' });
+    expect(r2.state.room).toBe('b');
+    expect(r2.events).toEqual([{ type: 'moved', room: 'b' }]);
+  });
+});

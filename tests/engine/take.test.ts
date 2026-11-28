@@ -15,7 +15,7 @@ describe('take and select', () => {
     expect(r2.state).toEqual(r1.state);
     expect(r2.events).toEqual([]);
   });
-  test('select toggles only items in inventory', () => {
+  test('select works only for items in inventory', () => {
     const s0 = initialState(tinyLevel);
     expect(reduce(tinyLevel, s0, { type: 'select', item: 'key' }).state.selected).toBeNull();
     const s1 = reduce(tinyLevel, s0, { type: 'tap', node: 'coat' }).state;
