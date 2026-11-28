@@ -1,4 +1,6 @@
-// Inventory icons: simple, bold drawings readable at 40 px. Original artwork, drawn as inline SVG.
+// Inventory icons: the generated image (public/art/item-<icon>.png) when the art manifest has one,
+// otherwise a simple, bold drawing readable at 40 px, drawn as inline SVG.
+import { artManifest, type ArtManifest } from './art';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const OUTLINE = '#2b1d12';
@@ -73,8 +75,29 @@ export function itemIconMarkup(icon: string): string {
   return `<svg xmlns="${SVG_NS}" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">${body}</svg>`;
 }
 
-/** An inline SVG element for the inventory slot. Requires a DOM. */
-export function itemIcon(icon: string): SVGElement {
+/**
+ * The inventory slot's icon: an <img> of the generated artwork (alt = the item's name) when the
+ * manifest has one, otherwise the inline SVG drawing. Requires a DOM.
+ */
+export function itemIcon(icon: string, name: string, manifest: ArtManifest = artManifest()): Element {
+  const url = manifest.items[icon];
+  if (url) {
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = name;
+    img.width = 256;
+    img.height = 256;
+    img.decoding = 'async';
+    img.draggable = false;
+    img.className = 'esc-item-img';
+    img.setAttribute('data-icon', icon);
+    return img;
+  }
+  return itemSvg(icon);
+}
+
+/** The inline SVG drawing of an icon. Requires a DOM. */
+export function itemSvg(icon: string): SVGElement {
   const tpl = document.createElement('template');
   tpl.innerHTML = itemIconMarkup(icon).trim();
   const el = tpl.content.firstElementChild as SVGElement;

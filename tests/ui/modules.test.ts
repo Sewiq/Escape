@@ -93,7 +93,7 @@ describe('inventory', () => {
     });
     mountInventory(root, { game, items: watchmaker.items, iconFor });
     game.dispatch({ type: 'tap', node: 'coat' });
-    expect(iconFor).toHaveBeenCalledWith('key-small');
+    expect(iconFor).toHaveBeenCalledWith('key-small', t('item.small-key'));
     expect(q(root, '[data-item="small-key"] .test-icon')).not.toBeNull();
   });
 });

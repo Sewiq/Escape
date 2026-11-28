@@ -9,8 +9,8 @@ export const INVENTORY_SLOTS = 5;
 export interface InventoryDeps {
   game: Game;
   items: ItemDef[];
-  /** Real item icons (another module draws them); null → the item's name as text. */
-  iconFor?: (icon: string) => Element | null;
+  /** Real item icons (another module draws them), given the icon id and the item's shown name; null → the name as text. */
+  iconFor?: (icon: string, name: string) => Element | null;
 }
 
 export function mountInventory(root: HTMLElement, deps: InventoryDeps): Mounted {
@@ -23,7 +23,7 @@ export function mountInventory(root: HTMLElement, deps: InventoryDeps): Mounted 
   // Icons are cached per item so re-renders don't rebuild SVGs.
   const iconCache = new Map<Id, Element | null>();
   const iconOf = (item: ItemDef): Element | null => {
-    if (!iconCache.has(item.id)) iconCache.set(item.id, deps.iconFor?.(item.icon) ?? null);
+    if (!iconCache.has(item.id)) iconCache.set(item.id, deps.iconFor?.(item.icon, t(item.name)) ?? null);
     return iconCache.get(item.id) ?? null;
   };
 

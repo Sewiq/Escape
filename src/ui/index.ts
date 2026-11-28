@@ -24,7 +24,7 @@ export interface AppDeps {
   discardSave?(): void;
   audio?: AudioLike;
   /** Real item icons; falls back to item names. */
-  iconFor?: (icon: string) => Element | null;
+  iconFor?: (icon: string, name: string) => Element | null;
 }
 
 /** Why the game clock is stopped; it runs only while no reason is active. */
