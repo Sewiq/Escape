@@ -23,7 +23,8 @@
 - Zapis w `localStorage` z numerem wersji; niezgodny zapis jest odrzucany.
 - `base: './'` w Vite, żeby gra działała pod dowolną ścieżką hostingu.
 - Nazwy, postacie, poziomy i styl graficzny są własne.
-- Nie publikować gry pod publicznym adresem bez zgody właściciela.
+- Telefon odniesienia: Samsung Galaxy A53 (Android, Chrome).
+- Publikacja wyłącznie na GitHub Pages tego repozytorium (zgoda właściciela z 2026-11-28).
 
 ## Review Focus
 
@@ -619,10 +620,24 @@ Zachowanie:
 - [ ] **Step 4:** `npm test`, `npm run e2e -- --trace off`, `npm run build` — PASS.
 - [ ] **Step 5:** Commit `feat: audio, PWA, rotate notice and performance pass`.
 
+### Task 11: Publikacja na GitHub Pages
+
+Właściciel zgodził się na publiczny adres (2026-11-28).
+
+**Files:**
+- Create: `.github/workflows/pages.yml`
+- Modify: `README.md`
+
+Zachowanie: workflow uruchamiany przy `push` na gałąź `claude/escape-room-phone-game-7fs561` i `main` oraz ręcznie (`workflow_dispatch`). Kroki: checkout, Node 22, `npm ci`, `npm test`, `npm run build`, `actions/configure-pages`, `actions/upload-pages-artifact` z katalogu `dist`, `actions/deploy-pages`. Uprawnienia: `contents: read`, `pages: write`, `id-token: write`. Testy e2e nie są częścią workflow.
+
+- [ ] **Step 1:** Napisać workflow i dopisać w README adres gry oraz to, że w ustawieniach repozytorium źródłem Pages musi być „GitHub Actions".
+- [ ] **Step 2:** Push; sprawdzić wynik przebiegu workflow. Jeśli wdrożenie odpada, bo Pages nie jest włączone w ustawieniach repozytorium albo gałąź nie jest dopuszczona w środowisku `github-pages`, nie obchodzić tego — zgłosić właścicielowi, co ma kliknąć.
+- [ ] **Step 3:** Po udanym wdrożeniu otworzyć adres w Playwright (Pixel 7) i potwierdzić, że pokazuje się menu.
+- [ ] **Step 4:** Commit `ci: deploy to GitHub Pages`.
+
 ---
 
 ## Poza planem
 
-- Publikacja pod publicznym adresem (GitHub Pages) — czeka na zgodę właściciela.
 - Test na prawdziwym telefonie właściciela i decyzja o dokładaniu zagadek — po Task 10.
 - Tryb wieloosobowy, drugi dom, swobodne chodzenie.

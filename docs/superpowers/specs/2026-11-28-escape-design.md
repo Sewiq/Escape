@@ -1,7 +1,7 @@
 # Escape — projekt gry (wersja 1: tryb solo)
 
 Data: 2026-11-28
-Status: do akceptacji
+Status: zaakceptowany
 
 ## Zamiar i powód
 
@@ -146,7 +146,7 @@ Właściciel powierzył wybory techniczne; poniższe są decyzjami autora.
   nie da się zablokować w pionie, więc w poziomie pokazujemy ekran „obróć
   telefon"; dźwięk rusza dopiero po pierwszym dotknięciu; test
   uruchomieniowy działa także na silniku WebKit. Telefon odniesienia dla
-  płynności to telefon właściciela (patrz Otwarte).
+  płynności to Samsung Galaxy A53.
 - **Narzędzia:** TypeScript, Vite, Three.js. Testy logiki: Vitest. Test
   uruchomieniowy w przeglądarce: Playwright.
 - **Trzy warstwy:**
@@ -187,14 +187,10 @@ Właściciel powierzył wybory techniczne; poniższe są decyzjami autora.
 - Dokładne kody, układ mebli, treść podpowiedzi.
 - Podział pracy na etapy.
 
-## Otwarte, do decyzji właściciela
+## Rozstrzygnięte przez właściciela (2026-11-28)
 
-- **Klimat i łańcuch zagadek „Domu zegarmistrza".** To propozycja autora
-  projektu. Akceptacja tego dokumentu oznacza akceptację domu; do tego
-  czasu budujący zaczyna od silnika i klocków, a treść domu robi na końcu.
-- **Telefon odniesienia.** Na jakim telefonie właściciel będzie testował
-  (model). Od tego zależy budżet brył i świateł.
-- **Gdzie gra będzie dostępna do testów na telefonie.** Budowanie daje
-  zwykłe pliki statyczne; potrzebny jest publiczny adres. Propozycja:
-  GitHub Pages z tego repozytorium. Wymaga zgody, bo upublicznia grę pod
-  linkiem.
+- **„Dom zegarmistrza"** — klimat i łańcuch zagadek zaakceptowane.
+- **Telefon odniesienia:** Samsung Galaxy A53 (Android, Chrome). To na nim
+  mierzymy płynność i wygodę dotyku.
+- **Publikacja:** zgoda na GitHub Pages z tego repozytorium; gra będzie
+  publicznie dostępna pod linkiem.
