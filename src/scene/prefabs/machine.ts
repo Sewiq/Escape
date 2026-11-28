@@ -7,7 +7,7 @@ import { Animator, after, box, cyl, floorShadow, gearGeometry, hex, mesh, sequen
 // empty axle (own node `solved` = the gear is fitted). Three big levers lettered A, B, C are the
 // parts `a`, `b`, `c` of the child sequence node: sequenceProgress tilts the pulled lever,
 // sequenceReset raises all, the child's `solved` tilts the last one, spins the gears and drops
-// a brass key into the tray.
+// a brass key into the tray, which then vanishes into the inventory (never shown once given).
 
 const W = 1.4;
 const D = 0.56;
@@ -59,6 +59,7 @@ export const machine: Prefab = (node, palette) => {
   const gears: { g: THREE.Object3D; dir: number }[] = [];
   const addGear = (x: number, y: number, r: number, teeth: number, dir: number): THREE.Mesh => {
     const g = mesh(gearGeometry(r, teeth, 0.04), brass, top, x, y, 0.05);
+    g.name = 'train-gear';
     gears.push({ g, dir: dir / r });
     return g;
   };
@@ -75,6 +76,7 @@ export const machine: Prefab = (node, palette) => {
   socket.rotation.x = Math.PI / 2;
   mesh(torus(0.11, 0.008, 4, 24), brass, top, 0.0, GY, 0.036);
   const fitted = mesh(gearGeometry(0.135, 11, 0.045), brass, top, 0.0, GY, 0.07);
+  fitted.name = 'train-gear';
   gears.push({ g: fitted, dir: -1 / 0.135 });
 
   // levers on the console, letter plates on its front, right under each lever
@@ -110,6 +112,7 @@ export const machine: Prefab = (node, palette) => {
   // key tray on the right side of the cabinet top
   mesh(box(0.16, 0.03, 0.2), brass, body, 0.6, 0.88, 0.15);
   const key = new THREE.Group();
+  key.name = 'brass-key';
   key.position.set(0.6, 0.905, 0.15);
   key.rotation.x = -Math.PI / 2;
   body.add(key);
@@ -168,7 +171,9 @@ export const machine: Prefab = (node, palette) => {
         const fin = after(leverIds.length, done);
         for (const id of leverIds) tilt(id, false, fin);
       } else if (e.type === 'solved' && seq !== null && e.node === seq.id) {
-        // child levers solved: last lever, gears spin, key drops into the tray
+        // child levers solved: every lever down (the last one animates; a restored machine gets
+        // them all), gears spin, the key drops into the tray and is then handed to the player
+        for (const id of leverIds) if (id !== order[order.length - 1]) setLever(id, true);
         tilt(order[order.length - 1], true, () => {});
         setFitted(true);
         const start = gears.map(({ g }) => g.rotation.z);
@@ -180,7 +185,20 @@ export const machine: Prefab = (node, palette) => {
           done,
         );
         key.visible = true;
-        anim.add(500, (k) => (key.position.y = 0.905 + (1 - k) * 0.25));
+        key.scale.setScalar(1);
+        anim.add(
+          420,
+          (k) => (key.position.y = 0.905 + (1 - k) * 0.25),
+          () =>
+            anim.add(
+              240,
+              (k) => key.scale.setScalar(1 - k * 0.9),
+              () => {
+                key.visible = false;
+                key.scale.setScalar(1);
+              },
+            ),
+        );
       } else if (e.type === 'rejected') {
         shake(anim, body, done, 0.008);
       } else {

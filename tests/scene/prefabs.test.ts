@@ -8,6 +8,7 @@ import { watchmaker } from '../../src/levels/watchmaker';
 import type { GameEvent, NodeDef } from '../../src/engine/types';
 import type { PrefabInstance } from '../../src/scene/api';
 import { ITEM_ICONS, itemIconMarkup } from '../../src/scene/itemIcons';
+import { buildRoom } from '../../src/scene/roomBuilder';
 
 const palette = createPalette();
 const real = watchmaker.nodes.filter((n) => n.prefab !== 'none');
@@ -162,5 +163,54 @@ describe('bookshelf hidden gear', () => {
     const inst = make(node);
     inst.setState?.(true);
     expect(gearShown(inst)).toBe(false);
+  });
+});
+
+describe('machine', () => {
+  const node = watchmaker.nodes.find((x) => x.id === 'machine-gear')!;
+  const shown = (o: THREE.Object3D | undefined): boolean => {
+    expect(o).toBeDefined();
+    let v = true;
+    for (let c: THREE.Object3D | null = o!; c; c = c.parent) v &&= c.visible;
+    return v && o!.scale.x > 0.01;
+  };
+  const gearAngles = (inst: PrefabInstance): number[] => {
+    const out: number[] = [];
+    inst.object.traverse((o) => {
+      if (o.name === 'train-gear') out.push(o.rotation.z);
+    });
+    return out;
+  };
+
+  it('the key drops into the tray on solve, then disappears once given', () => {
+    const inst = make(node);
+    inst.setState?.(true);
+    let seen = false;
+    inst.onEvent?.({ type: 'solved', node: 'machine-levers' }, () => {});
+    while (inst.update?.(16)) seen ||= shown(inst.object.getObjectByName('brass-key'));
+    expect(seen).toBe(true);
+    expect(shown(inst.object.getObjectByName('brass-key'))).toBe(false);
+  });
+
+  it('a restored solved machine shows all levers pulled, gears turned and no key', () => {
+    const fresh = make(node);
+    const built = buildRoom(watchmaker, 'workshop', palette, ['machine-gear', 'machine-levers']);
+    const inst = built.instances.get('machine-gear')!;
+    for (const id of ['a', 'b', 'c']) expect(inst.parts![id]!.rotation.x, id).toBeGreaterThan(0.7);
+    expect(shown(inst.object.getObjectByName('brass-key'))).toBe(false);
+    const before = gearAngles(fresh);
+    const after = gearAngles(inst);
+    expect(after.length).toBe(before.length);
+    expect(after.length).toBeGreaterThan(0);
+    after.forEach((a, i) => expect(Math.abs(a - before[i]!), `gear ${i}`).toBeGreaterThan(0.5));
+    built.dispose();
+  });
+
+  it('a fitted but unsolved machine has its levers up and no key', () => {
+    const built = buildRoom(watchmaker, 'workshop', palette, ['machine-gear']);
+    const inst = built.instances.get('machine-gear')!;
+    for (const id of ['a', 'b', 'c']) expect(inst.parts![id]!.rotation.x, id).toBe(0);
+    expect(shown(inst.object.getObjectByName('brass-key'))).toBe(false);
+    built.dispose();
   });
 });
