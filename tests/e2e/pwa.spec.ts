@@ -110,6 +110,10 @@ test('under the hosting sub-path the game also starts offline after the first vi
   await context.setOffline(true);
   await page.reload();
   await expect(menu(page)).toBeVisible();
+  // the menu picture comes from the precache too
+  await expect
+    .poll(() => page.locator('img.esc-menu-bg').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Zacznij grę' }).tap();
   await expect(page.locator('[data-ui="hud"]')).toBeVisible();
   await context.setOffline(false);

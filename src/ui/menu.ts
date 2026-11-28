@@ -16,7 +16,11 @@ export function mountMenu(root: HTMLElement, deps: MenuDeps): Mounted {
     el('h1', { class: 'esc-title', text: t(deps.title) }),
     actions,
   ]);
-  const view = el('div', { class: 'esc-modal esc-menu', 'data-ui': 'menu' }, [card]);
+  // Workshop picture (public/menu-bg.jpg, made by scripts/make-art.mjs) behind the start menu only.
+  // Relative URL: resolves against the page, so it works under any hosting sub-path.
+  const bg = el('img', { class: 'esc-menu-bg', src: 'menu-bg.jpg', alt: '', 'aria-hidden': 'true', decoding: 'async' });
+  const shade = el('div', { class: 'esc-menu-shade' });
+  const view = el('div', { class: 'esc-modal esc-menu', 'data-ui': 'menu' }, [bg, shade, card]);
 
   const primary = (key: TextKey, ui: string, onTap: () => void) =>
     button({ class: 'esc-btn esc-btn-primary', 'data-ui': ui }, [t(key)], onTap);

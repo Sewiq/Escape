@@ -40,6 +40,17 @@ describe('menu', () => {
     expect(onStart).toHaveBeenCalledWith(false);
   });
 
+  it('shows the workshop picture behind the menu, by a relative URL (works under any sub-path)', () => {
+    const m = mountMenu(root, { title: watchmaker.title, hasSave: false, onStart: vi.fn() });
+    const img = must(root, '[data-ui="menu"] img.esc-menu-bg') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('menu-bg.jpg');
+    expect(img.getAttribute('alt')).toBe('');
+    m.destroy();
+    expect(q(root, 'img.esc-menu-bg')).toBeNull();
+    mountEndScreen(root, { elapsedMs: 0, hintsUsed: 0, onReplay: vi.fn() });
+    expect(q(root, 'img.esc-menu-bg')).toBeNull();
+  });
+
   it('offers Continue and Restart (with confirmation) when a save exists', () => {
     const onStart = vi.fn();
     mountMenu(root, { title: watchmaker.title, hasSave: true, onStart });

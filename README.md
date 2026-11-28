@@ -22,7 +22,8 @@ npm run e2e -- --trace off       # testy w przeglądarce na serwerze dewelopersk
 npm run e2e:pwa -- --trace off   # PWA na zbudowanej wersji: manifest, offline, obrót, podścieżka
 npm run build                    # sprawdzenie typów + build do dist/
 npx vite preview                 # podgląd zbudowanej wersji
-npm run icons                    # ikony PNG z public/icon.svg (po zmianie ikony)
+npm run icons                    # ikony PNG i favicon z art/icon-source.jpg (po zmianie grafiki)
+npm run art                      # tło menu public/menu-bg.jpg z art/workshop-dark.jpg
 ```
 
 Nigdy nie uruchamiaj `playwright install` — Chromium jest już zainstalowany w środowisku.
@@ -48,6 +49,11 @@ Nigdy nie uruchamiaj `playwright install` — Chromium jest już zainstalowany w
 - `src/app` — spina całość: gra (stan + zapis + czas), nawigacja, dźwięk Web Audio, PWA.
 - `src/scene` — Three.js: pokoje budowane z danych, kamera, dotyk, animacje; renderuje tylko przy zmianie.
 - `src/ui` — HTML/CSS nad sceną: menu, HUD, ekwipunek, zamki, podpowiedzi, ekran „obróć telefon".
+
+## Grafika
+
+Ikona i tło menu to grafiki dostarczone przez właściciela projektu (`art/`). Pliki w `public/`
+powstają z nich skryptami `npm run icons` i `npm run art`; tło menu jest tylko pod menu startowym.
 
 ## Znane odstępstwo
 

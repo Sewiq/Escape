@@ -406,6 +406,26 @@ button.esc-slot.is-selected {
     linear-gradient(rgba(16, 20, 38, 0.72), rgba(24, 14, 8, 0.92));
   animation: esc-fade 220ms ease-out;
 }
+/* Start menu: the workshop picture fills the screen, darkened towards the bottom where the card sits. */
+.esc-menu { background: #120c08; }
+.esc-menu-bg,
+.esc-menu-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.esc-menu-bg { object-fit: cover; object-position: 50% 30%; }
+.esc-menu-shade {
+  background: linear-gradient(
+    rgba(18, 12, 8, 0.15) 0%,
+    rgba(18, 12, 8, 0.1) 35%,
+    rgba(18, 12, 8, 0.6) 60%,
+    rgba(18, 12, 8, 0.92) 85%
+  );
+}
+.esc-menu .esc-card { position: relative; }
 .esc-card {
   width: min(100%, 400px);
   padding: 26px 22px 22px;
