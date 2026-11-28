@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../src/i18n';
 import { watchmaker } from '../../src/levels/watchmaker';
 import { mountApp } from '../../src/ui/index';
-import { appHarness, must, q, tap } from './helpers';
+import { createGame } from '../../src/app/game';
+import { appHarness, fakeScene, must, q, tap, type FakeScene } from './helpers';
 
 let root: HTMLElement;
 beforeEach(() => {
@@ -127,10 +128,12 @@ describe('mountApp', () => {
     expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
     expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
 
-    // closing by tapping something else also clears it
+    // tapping something else keeps the pad and its value (it has its own close button)
     scene.act('wall-clock-dial');
     tap(root, '[data-ui="m+5"]');
     scene.act('rug');
+    expect(must(root, '[data-ui="readout"]').textContent).toBe('12:05');
+    tap(root, '[data-ui="close"]');
     expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
     expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
 
@@ -143,6 +146,86 @@ describe('mountApp', () => {
     expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
     expect(game.getState().solved).toContain('wall-clock-dial');
     expect(scene.previewDial).not.toHaveBeenCalledWith('wall-clock-dial', null);
+  });
+
+  describe('scene taps while a panel is open', () => {
+    const digits = () => [0, 1, 2].map((w) => must(root, `[data-wheel="${w}"] [data-ui="digit"]`).textContent);
+    const openCodePad = () => {
+      const h = appHarness();
+      mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      const { game, scene } = h.current();
+      scene.act('study-lock');
+      for (let i = 0; i < 3; i++) tap(root, '[data-wheel="0"] [data-ui="up"]');
+      tap(root, '[data-wheel="1"] [data-ui="up"]');
+      return { game, scene };
+    };
+
+    it('tapping the same node again keeps the open code pad with its digits', () => {
+      const { scene } = openCodePad();
+      const pad = must(root, '[data-ui="code-pad"]');
+      scene.act('study-lock');
+      expect(must(root, '[data-ui="code-pad"]')).toBe(pad);
+      expect(digits()).toEqual(['3', '1', '0']);
+    });
+
+    it('tapping a node without a pad acts on it and keeps the code pad and its digits', () => {
+      const { game, scene } = openCodePad();
+      scene.act('coat');
+      expect(game.getState().inventory).toContain('small-key');
+      expect(q(root, '[data-ui="code-pad"]')).not.toBeNull();
+      expect(digits()).toEqual(['3', '1', '0']);
+    });
+
+    it('tapping a node without a pad keeps the hint panel open', () => {
+      const h = appHarness();
+      mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      tap(root, '[data-ui="hint"]');
+      expect(q(root, '[data-ui="hint-panel"]')).not.toBeNull();
+      h.current().scene.act('coat');
+      expect(q(root, '[data-ui="hint-panel"]')).not.toBeNull();
+    });
+
+    it('walking into another room closes the pad left behind', () => {
+      const { game, scene } = openCodePad();
+      for (const a of watchmaker.solution.slice(0, 4)) game.dispatch(a); // code lock solved
+      scene.act('study-lock'); // solved now: a plain tap, the pad stays
+      expect(q(root, '[data-ui="code-pad"]')).not.toBeNull();
+      scene.act('door-study');
+      expect(game.getState().room).toBe('study');
+      expect(q(root, '[data-ui="code-pad"]')).toBeNull();
+    });
+
+    it('opening a different pad replaces the current one', () => {
+      // a level variant where the clock dial is usable right away, next to the code lock
+      const level = {
+        ...watchmaker,
+        nodes: watchmaker.nodes.map((n) => (n.id === 'wall-clock-dial' ? { ...n, enabledWhen: [] } : n)),
+      };
+      const sessions: FakeScene[] = [];
+      mountApp(root, {
+        level,
+        hasSave: () => false,
+        createSession() {
+          const game = createGame(level, { storage: null, now: () => 0, resume: false });
+          const scene = fakeScene(game);
+          sessions.push(scene);
+          return { game, scene };
+        },
+      });
+      tap(root, '[data-ui="start"]');
+      const scene = sessions[0]!;
+      scene.act('study-lock');
+      expect(q(root, '[data-ui="code-pad"]')).not.toBeNull();
+      scene.act('wall-clock-dial');
+      expect(q(root, '[data-ui="code-pad"]')).toBeNull();
+      expect(root.querySelectorAll('[data-ui="dial-pad"]').length).toBe(1);
+      scene.act('study-lock');
+      expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
+      expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
+      expect(root.querySelectorAll('[data-ui="code-pad"]').length).toBe(1);
+    });
   });
 
   it('back button follows the scene focus', () => {

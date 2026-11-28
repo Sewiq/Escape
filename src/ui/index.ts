@@ -46,6 +46,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
   let parts: Mounted[] = [];
   let hints: HintPanel | null = null;
   let pad: Mounted | null = null;
+  let padNode: Id | null = null; // the node whose code or dial pad is open
   let modal: Mounted | null = null;
   let offGame: (() => void) | null = null;
   const pauseReasons = new Set<PauseReason>();
@@ -65,6 +66,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
   const closePad = (): void => {
     pad?.destroy();
     pad = null;
+    padNode = null;
   };
   const closePanels = (): void => {
     closePad();
@@ -96,16 +98,19 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
       node !== undefined &&
       !st.solved.includes(node.id) &&
       (node.enabledWhen ?? []).every((id) => st.solved.includes(id));
-    closePanels();
-    if (node && ready && kind === 'code') {
-      pad = mountCodePad(layer, { game, node, onClose: closePad });
-    } else if (node && ready && kind === 'dial') {
-      pad = mountDialPad(layer, {
-        game,
-        node,
-        preview: (m) => scene.previewDial(node.id, m),
-        onClose: closePad,
-      });
+    // Pads and the hint panel have their own close buttons: other taps leave them open.
+    if (node && ready && (kind === 'code' || kind === 'dial')) {
+      if (padNode === node.id) return; // already open: keep what has been entered
+      closePanels(); // a different pad replaces the current one
+      pad = kind === 'code'
+        ? mountCodePad(layer, { game, node, onClose: closePad })
+        : mountDialPad(layer, {
+          game,
+          node,
+          preview: (m) => scene.previewDial(node.id, m),
+          onClose: closePad,
+        });
+      padNode = node.id;
     } else if (part !== undefined) {
       game.dispatch({ type: 'press', node: nodeId, part });
     } else {
@@ -155,6 +160,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
     ];
 
     offGame = game.subscribe((events, state) => {
+      if (events.some((e) => e.type === 'moved')) closePad(); // its node stayed in the other room
       if (events.some((e) => e.type === 'escaped') && !modal) {
         closePanels();
         setModal(mountEndScreen(layer, {
