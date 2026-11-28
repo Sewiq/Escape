@@ -8,6 +8,8 @@ import { Animator, box, cyl, mesh, shake, sphere, torus } from './shared';
 // Until its own node is solved the minute hand is missing (only the short hour hand is there);
 // `solved` puts the minute hand on. setDial(minutes) moves the hands. The child dial node's
 // `solved` (forwarded by the scene) opens the cabinet flap and the key inside disappears.
+// setDial(null) ends a dial-pad preview: the hands go back to the resting time (7:00 until the
+// dial is solved, the solved time afterwards).
 
 const FACE_Y = 0.13;
 const INITIAL = 7 * 60; // the stopped clock: hour hand on 7
@@ -56,6 +58,7 @@ export const wallClock: Prefab = (node, palette) => {
   mesh(sphere(0.014, 8, 6), brass, flap, 0, 0.19, 0.02);
 
   let minutes = INITIAL;
+  let resting = INITIAL; // what the hands show when nobody is previewing
   face.setMinutes(minutes);
   face.minute.visible = false;
 
@@ -76,8 +79,8 @@ export const wallClock: Prefab = (node, palette) => {
       if (!solved) setFlap(false);
     },
     setDial(m) {
-      minutes = m;
-      face.setMinutes(m);
+      minutes = m ?? resting;
+      face.setMinutes(minutes);
     },
     onEvent(e, done) {
       const own = 'node' in e && e.node === node.id;
@@ -88,6 +91,7 @@ export const wallClock: Prefab = (node, palette) => {
         anim.add(450, (k) => face.minute.scale.setScalar(0.2 + 0.8 * k), done);
       } else if (e.type === 'solved') {
         // child dial solved: the cabinet opens and the key is taken
+        resting = minutes;
         face.minute.visible = true;
         anim.to(() => flap.rotation.x, (v) => (flap.rotation.x = v), FLAP_OPEN, 420, () => {
           anim.add(

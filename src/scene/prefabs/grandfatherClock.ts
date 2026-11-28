@@ -60,7 +60,9 @@ export const grandfatherClock: Prefab = (node, palette) => {
   const anim = new Animator();
   return {
     object: root,
-    setDial: (m) => face.setMinutes(m),
+    setDial: (m) => {
+      if (m !== null) face.setMinutes(m); // null (end of a preview) does not apply: it never moves
+    },
     setState: () => {},
     onEvent(e, done) {
       if (e.type === 'rejected') shake(anim, body, done, 0.006);
