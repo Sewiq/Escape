@@ -27,7 +27,15 @@ export interface AppDeps {
   iconFor?: (icon: string) => Element | null;
 }
 
-export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
+/** Why the game clock is stopped; it runs only while no reason is active. */
+export type PauseReason = 'hidden' | 'landscape';
+
+export interface MountedApp extends Mounted {
+  /** Turns one pause reason on or off (the rotate notice drives `landscape`). */
+  setPauseReason(reason: PauseReason, active: boolean): void;
+}
+
+export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
   const { level } = deps;
   const layer = el('div', { class: 'esc-ui' });
   root.append(layer);
@@ -39,6 +47,20 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
   let pad: Mounted | null = null;
   let modal: Mounted | null = null;
   let offGame: (() => void) | null = null;
+
+  // The single pause gate: the page being hidden and the phone held sideways both stop the clock.
+  const pauseReasons = new Set<PauseReason>();
+  if (document.visibilityState === 'hidden') pauseReasons.add('hidden');
+  const applyPause = (): void => {
+    if (!session) return;
+    if (pauseReasons.size > 0) session.game.pause();
+    else session.game.resume();
+  };
+  const setPauseReason = (reason: PauseReason, active: boolean): void => {
+    if (active) pauseReasons.add(reason);
+    else pauseReasons.delete(reason);
+    applyPause();
+  };
 
   const closePad = (): void => {
     pad?.destroy();
@@ -111,6 +133,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     session = s;
     const token = ++sessionToken;
     const { game, scene } = s;
+    applyPause(); // a session started while hidden or sideways starts paused
 
     scene.onNodeAction((node, part) => {
       if (token === sessionToken && !modal) onNodeAction(game, scene, node, part);
@@ -162,11 +185,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     session = null;
   }
 
-  const onVisibility = (): void => {
-    if (!session) return;
-    if (document.visibilityState === 'hidden') session.game.pause();
-    else session.game.resume();
-  };
+  const onVisibility = (): void => setPauseReason('hidden', document.visibilityState === 'hidden');
   document.addEventListener('visibilitychange', onVisibility);
 
   const audio = deps.audio;
@@ -179,6 +198,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
   showMenu();
 
   return {
+    setPauseReason,
     destroy() {
       endSession();
       modal?.destroy();

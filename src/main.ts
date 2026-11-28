@@ -4,7 +4,7 @@ import { clearSave, loadSave, safeStorage } from './app/save';
 import { t } from './i18n';
 import { watchmaker } from './levels/watchmaker';
 import { createScene } from './scene/sceneController';
-import { mountApp, type AppDeps, type Mounted } from './ui/index';
+import { mountApp, type AppDeps, type MountedApp } from './ui/index';
 
 import './scene/prefabs/all'; // registers the real furniture prefabs
 import { itemIcon } from './scene/itemIcons';
@@ -18,8 +18,7 @@ if (!root || !canvas) throw new Error('missing #app or #scene');
 const storage = safeStorage();
 const audio = createAudio(storage);
 const debug = new URLSearchParams(location.search).has('debug');
-let app: Mounted | null = null;
-let currentGame: { pause(): void; resume(): void } | null = null; // paused while the phone is held sideways
+let app: MountedApp | null = null;
 
 function showNoWebgl(): void {
   app?.destroy();
@@ -46,7 +45,6 @@ const deps: AppDeps = {
   createSession(resume) {
     if (!resume) clearSave(storage, watchmaker.id); // "start over" must not leave the old save behind
     const game = createGame(watchmaker, { storage, now: Date.now, resume });
-    currentGame = game;
     let scene;
     try {
       scene = createScene(canvas, game);
@@ -72,5 +70,9 @@ const deps: AppDeps = {
 if (webglAvailable()) app = mountApp(root, deps);
 else showNoWebgl();
 
-mountRotateNotice(document.body, { onLandscape: () => currentGame?.pause(), onPortrait: () => currentGame?.resume() });
+// The app owns the pause gate; the rotate notice only reports the orientation.
+mountRotateNotice(document.body, {
+  onLandscape: () => app?.setPauseReason('landscape', true),
+  onPortrait: () => app?.setPauseReason('landscape', false),
+});
 registerPwa();
