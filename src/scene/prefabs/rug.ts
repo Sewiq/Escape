@@ -35,7 +35,7 @@ export const rug: Prefab = (node, palette) => {
   stripes.forEach((col, i) => {
     const color = palette.book[col as ColorId] ?? palette.bookNeutral;
     const x = -inner / 2 + sw * (i + 0.5);
-    mesh(box(sw - 0.05, 0.004, D - 0.2), palette.mat(color), root, x, 0.016, 0);
+    mesh(box(sw - 0.05, 0.004, D - 0.2), palette.mat(color), root, x, 0.016, 0).userData.stripe = col; // for tests
     const mark = marks[col];
     if (mark) {
       for (const z of [-0.25, 0.25]) {

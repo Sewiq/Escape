@@ -91,6 +91,7 @@ export const picture: Prefab = (node, palette) => {
   for (const i of ORDER[birds] ?? []) {
     const [nx, ny] = SPOTS[i]!;
     const b = mesh(birdGeometry(), birdMat, body, nx * PW, ny * PH, 0.012);
+    b.name = 'bird'; // counted by tests/scene/clues.test.ts
     const s = 0.075 + ((i * 37) % 3) * 0.006;
     b.scale.set(s, s, 1);
     b.rotation.z = ((i % 3) - 1) * 0.12;
@@ -99,6 +100,7 @@ export const picture: Prefab = (node, palette) => {
   // plaque with the symbol
   mesh(box(0.13, 0.085, 0.01), palette.mat(palette.shadow), body, 0, -PH / 2 - 0.055, 0.045);
   const sym = mesh(shapeGeometry(symbol), brass, body, 0, -PH / 2 - 0.055, 0.051);
+  sym.name = 'symbol';
   sym.scale.set(0.07, 0.07, 1);
   // hanging wire hint: small nail head above
   mesh(cyl(0.008, 0.008, 0.01, 6), brass, body, 0, PH / 2 + 0.09, 0.005).rotation.x = Math.PI / 2;
