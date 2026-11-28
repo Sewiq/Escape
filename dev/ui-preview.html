@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>UI preview</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; }
+      body {
+        background:
+          radial-gradient(60% 40% at 30% 35%, #f3c27a 0%, rgba(243, 194, 122, 0) 70%),
+          linear-gradient(#3b4a72 0%, #7a5236 45%, #a8744a 70%, #5b3a22 100%);
+      }
+      #fake-canvas { position: fixed; inset: 0; touch-action: none; }
+    </style>
+  </head>
+  <body>
+    <div id="fake-canvas"></div>
+    <div id="app"></div>
+    <script type="module" src="./ui-preview.ts"></script>
+  </body>
+</html>
