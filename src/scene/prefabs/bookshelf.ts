@@ -128,7 +128,11 @@ export const bookshelf: Prefab = (node, palette) => {
   niche.position.set(0, 0.255, 0);
   body.add(niche);
   mesh(box(0.36, 0.3, 0.01), shadow, niche, 0, 0, 0.0);
+  // Hidden until the solved animation reveals it, then handed to the player: never shown otherwise
+  // (the gear sits in front of the closed panel's face, so it must not stay visible).
   const gear = mesh(gearGeometry(0.075, 12, 0.025), brass, niche, 0, 0, 0.04);
+  gear.name = 'hidden-gear';
+  gear.visible = false;
   mesh(box(W - 0.08, 0.36, 0.02), dark, body, 0, 0.255, D / 2 - 0.03);
   const panel = new THREE.Group();
   panel.position.set(0, 0.255, D / 2 + 0.005);
@@ -145,7 +149,7 @@ export const bookshelf: Prefab = (node, palette) => {
   };
   const setOpen = (open: boolean): void => {
     panel.position.x = open ? 0.38 : 0;
-    gear.visible = !open;
+    gear.visible = false;
     gear.scale.setScalar(1);
   };
   const pushTo = (id: string | undefined, v: boolean, done: () => void): void => {
@@ -172,6 +176,8 @@ export const bookshelf: Prefab = (node, palette) => {
       } else if (e.type === 'solved') {
         pushTo(order[order.length - 1], true, () => {});
         anim.to(() => panel.position.x, (v) => (panel.position.x = v), 0.38, 450, () => {
+          gear.visible = true;
+          gear.scale.setScalar(1);
           anim.add(
             220,
             (k) => gear.scale.setScalar(1 - k * 0.9),

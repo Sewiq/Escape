@@ -130,3 +130,37 @@ describe('watchmaker prefabs', () => {
     }
   });
 });
+
+describe('bookshelf hidden gear', () => {
+  const node = watchmaker.nodes.find((x) => x.id === 'bookshelf')!;
+  const gearShown = (inst: PrefabInstance): boolean => {
+    const g = inst.object.getObjectByName('hidden-gear');
+    expect(g).toBeDefined();
+    let v = true;
+    for (let o: THREE.Object3D | null = g!; o; o = o.parent) v &&= o.visible;
+    return v && g!.scale.x > 0.01;
+  };
+
+  it('is hidden while the panel is closed', () => {
+    const inst = make(node);
+    expect(gearShown(inst)).toBe(false);
+    inst.setState?.(false);
+    expect(gearShown(inst)).toBe(false);
+  });
+
+  it('the solved animation reveals it, then it is gone once given', () => {
+    const inst = make(node);
+    inst.setState?.(false);
+    let seen = false;
+    inst.onEvent?.({ type: 'solved', node: 'bookshelf' }, () => {});
+    while (inst.update?.(16)) seen ||= gearShown(inst);
+    expect(seen).toBe(true);
+    expect(gearShown(inst)).toBe(false);
+  });
+
+  it('is not shown after restoring a solved shelf', () => {
+    const inst = make(node);
+    inst.setState?.(true);
+    expect(gearShown(inst)).toBe(false);
+  });
+});
