@@ -8,6 +8,8 @@ import { mountApp, type AppDeps, type Mounted } from './ui/index';
 
 import './scene/prefabs/all'; // registers the real furniture prefabs
 import { itemIcon } from './scene/itemIcons';
+import { registerPwa } from './app/pwa';
+import { mountRotateNotice } from './ui/rotateNotice';
 
 const root = document.querySelector<HTMLElement>('#app');
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
@@ -17,6 +19,7 @@ const storage = safeStorage();
 const audio = createAudio(storage);
 const debug = new URLSearchParams(location.search).has('debug');
 let app: Mounted | null = null;
+let currentGame: { pause(): void; resume(): void } | null = null; // paused while the phone is held sideways
 
 function showNoWebgl(): void {
   app?.destroy();
@@ -43,6 +46,7 @@ const deps: AppDeps = {
   createSession(resume) {
     if (!resume) clearSave(storage, watchmaker.id); // "start over" must not leave the old save behind
     const game = createGame(watchmaker, { storage, now: Date.now, resume });
+    currentGame = game;
     let scene;
     try {
       scene = createScene(canvas, game);
@@ -66,3 +70,6 @@ const deps: AppDeps = {
 
 if (webglAvailable()) app = mountApp(root, deps);
 else showNoWebgl();
+
+mountRotateNotice(document.body, { onLandscape: () => currentGame?.pause(), onPortrait: () => currentGame?.resume() });
+registerPwa();

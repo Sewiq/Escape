@@ -1,0 +1,36 @@
+/* "Turn the phone upright" overlay; sits above the game UI and blocks touches. */
+.esc-rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px))
+    max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(ellipse at center, #3a2315 0%, #24150c 70%, #120c08 100%);
+  color: #ecd08a;
+  text-align: center;
+  touch-action: none;
+  pointer-events: auto;
+}
+.esc-rotate-icon { width: 120px; height: 100px; color: #d9b45f; }
+.esc-rotate-icon .esc-rotate-phone {
+  transform-origin: 48px 51px;
+  animation: esc-rotate-turn 2.4s ease-in-out infinite;
+}
+.esc-rotate-text {
+  margin: 0;
+  max-width: 22em;
+  font: 600 20px/1.4 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  color: #f5ecd6;
+}
+@keyframes esc-rotate-turn {
+  0%, 25% { transform: rotate(0deg); }
+  55%, 100% { transform: rotate(-90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esc-rotate-icon .esc-rotate-phone { animation: none; }
+}
