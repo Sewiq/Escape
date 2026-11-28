@@ -1,0 +1,126 @@
+// Camera viewpoints (room view, close-ups), smooth transitions and look-around.
+import * as THREE from 'three';
+import type { NodeDef, RoomDef } from '../engine/types';
+
+export interface Pose { position: THREE.Vector3; target: THREE.Vector3; maxLook: number }
+
+const DEG = Math.PI / 180;
+const ROOM_LOOK = 35 * DEG;
+const CLOSE_LOOK = 10 * DEG;
+const TRANSITION_MS = 400;
+// Close-ups of things lying on the floor look down at about 60°.
+const FLOOR_PREFABS = new Set(['rug']);
+const FLOOR_PITCH = 60 * DEG;
+
+// Room view: camera at (0, height, distance), looking at (0, height − 0.2, 0); yaw turns the gaze.
+export function roomPose(room: RoomDef): Pose {
+  const { distance, height, yaw = 0 } = room.view;
+  const position = new THREE.Vector3(0, height, distance);
+  const dir = new THREE.Vector3(0, -0.2, -distance).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
+  return { position, target: position.clone().add(dir), maxLook: ROOM_LOOK };
+}
+
+// Close-up: `distance` in front of the node's front, at absolute height `height`, looking at the node
+// at that height; floor-lying nodes are looked at from above. `yaw` swings the camera around the node.
+export function nodePose(node: NodeDef): Pose {
+  const view = node.view ?? { distance: 1, height: 1.2 };
+  const rot = node.rotationY ?? 0;
+  const yaw = view.yaw ?? 0;
+  const [x, y, z] = node.position;
+  const front = new THREE.Vector3(Math.sin(rot + yaw), 0, Math.cos(rot + yaw));
+  if (FLOOR_PREFABS.has(node.prefab)) {
+    const target = new THREE.Vector3(x, y, z);
+    const back = (view.height - y) / Math.tan(FLOOR_PITCH);
+    const position = target.clone().addScaledVector(front, back).setY(view.height);
+    return { position, target, maxLook: CLOSE_LOOK };
+  }
+  const target = new THREE.Vector3(x, view.height, z);
+  const position = target.clone().addScaledVector(front, view.distance);
+  return { position, target, maxLook: CLOSE_LOOK };
+}
+
+const smooth = (t: number): number => t * t * (3 - 2 * t);
+
+export class CameraRig {
+  readonly camera: THREE.PerspectiveCamera;
+  private from: Pose | null = null;
+  private to: Pose;
+  private elapsed = 0;
+  private look = 0; // radians, positive turns left
+
+  constructor(pose: Pose) {
+    this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 50);
+    this.to = pose;
+    this.apply(pose.position, pose.target);
+  }
+
+  get transitioning(): boolean {
+    return this.from !== null;
+  }
+
+  get lookAngle(): number {
+    return this.look;
+  }
+
+  // Portrait phones are narrow: widen the vertical field of view so a room still fits sideways.
+  setAspect(aspect: number): void {
+    const minHFov = 60 * DEG;
+    const vfov = 2 * Math.atan(Math.tan(minHFov / 2) / aspect);
+    this.camera.aspect = aspect;
+    this.camera.fov = Math.min(Math.max(vfov / DEG, 50), 100);
+    this.camera.updateProjectionMatrix();
+  }
+
+  snap(pose: Pose): void {
+    this.from = null;
+    this.to = pose;
+    this.look = 0;
+    this.apply(pose.position, pose.target);
+  }
+
+  goTo(pose: Pose): void {
+    const current = this.currentTarget();
+    this.from = { position: this.camera.position.clone(), target: current, maxLook: 0 };
+    this.to = pose;
+    this.look = 0;
+    this.elapsed = 0;
+  }
+
+  setLook(angle: number): void {
+    if (this.transitioning) return;
+    this.look = Math.max(-this.to.maxLook, Math.min(this.to.maxLook, angle));
+    this.apply(this.to.position, this.to.target);
+  }
+
+  // Advances the transition; returns true while it is still running.
+  update(dtMs: number): boolean {
+    if (!this.from) return false;
+    this.elapsed += dtMs;
+    const t = Math.min(1, this.elapsed / TRANSITION_MS);
+    const k = smooth(t);
+    const pos = this.from.position.clone().lerp(this.to.position, k);
+    const target = this.from.target.clone().lerp(this.to.target, k);
+    this.camera.position.copy(pos);
+    this.camera.lookAt(target);
+    if (t >= 1) {
+      this.from = null;
+      this.apply(this.to.position, this.to.target);
+      return false;
+    }
+    return true;
+  }
+
+  private currentTarget(): THREE.Vector3 {
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const dist = this.to.position.distanceTo(this.to.target);
+    return this.camera.position.clone().addScaledVector(dir, dist);
+  }
+
+  private apply(position: THREE.Vector3, target: THREE.Vector3): void {
+    const dir = target.clone().sub(position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.look);
+    this.camera.position.copy(position);
+    this.camera.lookAt(position.clone().add(dir));
+    this.camera.updateMatrixWorld();
+  }
+}
