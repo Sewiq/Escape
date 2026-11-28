@@ -20,9 +20,11 @@ export const shelf: Prefab = (_node, palette) => {
   });
   mesh(box(0.22, 0.12, 0.15), palette.mat(palette.wood), root, 0.05, -0.0225, 0.11);
   mesh(box(0.23, 0.02, 0.16), palette.mat(palette.woodLight), root, 0.05, 0.045, 0.11);
-  const g1 = mesh(gearGeometry(0.09, 12, 0.02), brass, root, 0.32, 0.01, 0.06);
+  // spare gears in iron: only the bookcase gear is brass
+  const iron = palette.mat(palette.iron, { metallic: true });
+  const g1 = mesh(gearGeometry(0.09, 12, 0.02), iron, root, 0.32, 0.01, 0.06);
   g1.rotation.y = -0.15;
-  const g2 = mesh(gearGeometry(0.06, 9, 0.02), brass, root, 0.42, -0.02, 0.1);
+  const g2 = mesh(gearGeometry(0.06, 9, 0.02), iron, root, 0.42, -0.02, 0.1);
   g2.rotation.y = 0.2;
   return { object: root };
 };

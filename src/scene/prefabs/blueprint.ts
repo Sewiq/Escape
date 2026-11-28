@@ -83,15 +83,15 @@ export function drawBlueprint(c: CanvasRenderingContext2D, w: number, h: number,
     const n = order.indexOf(id) + 1;
     if (n > 0) {
       const ny = by + bh * 0.12;
-      const nx = lx + w * 0.085;
+      const nx = lx + w * 0.09;
       c.lineWidth = 5;
       c.fillStyle = paper;
       c.beginPath();
-      c.arc(nx, ny, h * 0.07, 0, Math.PI * 2);
+      c.arc(nx, ny, h * 0.085, 0, Math.PI * 2);
       c.fill();
       c.stroke();
       c.fillStyle = ink;
-      c.font = `bold ${Math.round(h * 0.1)}px Georgia, 'Times New Roman', serif`;
+      c.font = `bold ${Math.round(h * 0.13)}px Georgia, 'Times New Roman', serif`;
       c.fillText(String(n), nx, ny + 2);
     }
   });
@@ -122,8 +122,8 @@ export const blueprint: Prefab = (node, palette) => {
     mesh(box(0.016, 0.016, 0.01), brass, board, x, y, 0.006);
   }
   // back strut
-  const strut = mesh(box(0.04, 0.3, 0.015), dark, root, 0, 0.13, -0.05);
-  strut.rotation.x = 0.5;
+  const strut = mesh(box(0.04, 0.23, 0.015), dark, root, 0, 0.08, -0.13);
+  strut.rotation.x = Math.PI / 4;
   // pencil on the ledge
   const pencil = mesh(box(0.16, 0.012, 0.012), palette.mat(palette.book.yellow), root, 0.12, 0.05, 0.13);
   pencil.rotation.y = 0.1;

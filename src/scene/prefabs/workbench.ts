@@ -29,7 +29,7 @@ export const workbench: Prefab = (_node, palette) => {
   const handle = mesh(box(0.025, 0.02, 0.24), wood, root, -0.15, 0.912, 0.18);
   handle.rotation.y = 0.4;
   for (const [x, z, r] of [[0.1, 0.0, 0.05], [0.2, 0.12, 0.035], [0.02, 0.15, 0.03]] as const) {
-    const g = mesh(gearGeometry(r, 8, 0.012), brass, root, x, 0.907, z);
+    const g = mesh(gearGeometry(r, 8, 0.012), iron, root, x, 0.907, z);
     g.rotation.x = -Math.PI / 2;
   }
   // pegboard behind
@@ -42,8 +42,9 @@ export const workbench: Prefab = (_node, palette) => {
   const saw = mesh(box(0.35, 0.1, 0.006), iron, root, 0.2, 1.3, -0.305);
   saw.rotation.z = -0.05;
   mesh(box(0.08, 0.1, 0.02), wood, root, 0.42, 1.3, -0.3);
-  const big = mesh(gearGeometry(0.08, 10, 0.015), brass, root, 0.0, 1.45, -0.3);
-  void big;
+  // spare parts are iron, never brass, so they are not mistaken for the gear the machine needs
+  mesh(gearGeometry(0.08, 10, 0.015), iron, root, 0.0, 1.45, -0.3);
+  mesh(box(0.05, 0.05, 0.05), brass, root, 0.3, 0.93, -0.15);
   return { object: root };
 };
 

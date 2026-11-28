@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ColorId, Prefab } from '../api';
 import { registerPrefab } from './index';
 import { shapeGeometry } from './shapes';
-import { Animator, after, box, floorShadow, gearGeometry, mesh, shake } from './shared';
+import { Animator, after, box, cyl, floorShadow, gearGeometry, mesh, shake } from './shared';
 
 // Bookcase, 1.2 m wide, 1.95 m tall, 0.36 m deep. At eye level four thick coloured books stand
 // among neutral ones; each carries its mark (params.marks) on the spine and is a separate part keyed
@@ -115,9 +115,12 @@ export const bookshelf: Prefab = (node, palette) => {
   fill(0.25, 0.54, 1.345, 6);
   fill(-0.2, 0.54, 1.725, 4);
   for (let i = 0; i < 4; i++) mesh(box(0.22 - i * 0.015, 0.035, 0.18), neutralMats[i % 4]!, body, -0.38, 1.745 + i * 0.035, 0.02);
-  const orn = mesh(gearGeometry(0.07, 10, 0.02), brass, body, 0.1, 1.42, -0.05);
-  orn.rotation.y = 0.2;
-  mesh(box(0.06, 0.04, 0.06), dark, body, 0.1, 1.365, -0.05);
+  // brass hourglass ornament (deliberately not a gear: the gear is the hidden prize)
+  mesh(box(0.12, 0.015, 0.1), dark, body, 0.1, 1.355, -0.03);
+  mesh(box(0.12, 0.015, 0.1), dark, body, 0.1, 1.545, -0.03);
+  mesh(cyl(0.012, 0.045, 0.085, 8), palette.mat(palette.glass), body, 0.1, 1.405, -0.03);
+  mesh(cyl(0.045, 0.012, 0.085, 8), palette.mat(palette.glass), body, 0.1, 1.49, -0.03);
+  for (const sx of [-0.05, 0.05]) mesh(cyl(0.006, 0.006, 0.18, 5), brass, body, 0.1 + sx, 1.45, -0.03);
   mesh(box(0.14, 0.18, 0.14), palette.mat(palette.woodLight), body, 0.4, 0.575, 0.0);
 
   // plinth compartment: a sliding panel hides a niche with a gear

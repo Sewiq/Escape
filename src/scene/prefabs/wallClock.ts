@@ -44,13 +44,14 @@ export const wallClock: Prefab = (node, palette) => {
   mesh(box(0.22, 0.2, 0.01), shadow, body, 0, CY, 0.121);
   const key = new THREE.Group();
   key.position.set(0, CY + 0.01, 0.13);
+  key.scale.z = 0.6;
   body.add(key);
   const bow = mesh(torus(0.025, 0.008, 4, 12), iron, key, 0, 0.05, 0);
   void bow;
   mesh(box(0.012, 0.08, 0.01), iron, key, 0, -0.005, 0);
   mesh(box(0.03, 0.012, 0.01), iron, key, 0.012, -0.04, 0);
   const flap = new THREE.Group();
-  flap.position.set(0, CY - 0.11, 0.125);
+  flap.position.set(0, CY - 0.11, 0.15);
   body.add(flap);
   mesh(box(0.24, 0.22, 0.014), light, flap, 0, 0.11, 0);
   mesh(box(0.2, 0.18, 0.01), wood, flap, 0, 0.11, 0.008);
@@ -64,7 +65,7 @@ export const wallClock: Prefab = (node, palette) => {
   const setFlap = (open: boolean): void => {
     flap.rotation.x = open ? FLAP_OPEN : 0;
     key.visible = !open;
-    key.scale.setScalar(1);
+    key.scale.set(1, 1, 0.6);
   };
 
   return {

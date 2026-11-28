@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Prefab } from '../api';
 import { registerPrefab } from './index';
-import { Animator, after, box, cyl, floorShadow, gearGeometry, hex, mesh, sequenceFor, shake, sphere, texMat } from './shared';
+import { Animator, after, box, cyl, floorShadow, gearGeometry, hex, mesh, sequenceFor, shake, sphere, texMat, torus } from './shared';
 
-// The watchmaker's machine, 1.4 m wide, 1.38 m tall, 0.56 m deep. A train of brass gears with one
+// The watchmaker's machine, 1.4 m wide, 1.84 m tall (chimney 2.07 m), 0.56 m deep. A train of brass gears with one
 // empty axle (own node `solved` = the gear is fitted). Three big levers lettered A, B, C are the
 // parts `a`, `b`, `c` of the child sequence node: sequenceProgress tilts the pulled lever,
 // sequenceReset raises all, the child's `solved` tilts the last one, spins the gears and drops
@@ -26,69 +26,71 @@ export const machine: Prefab = (node, palette) => {
   const shadow = palette.mat(palette.shadow);
   const copper = palette.mat(0xb06a3a, { metallic: true });
 
-  // cabinet
+  // cabinet (top at 0.84)
   for (const x of [-W / 2 + 0.06, W / 2 - 0.06]) for (const z of [-D / 2 + 0.06, D / 2 - 0.06]) {
     mesh(box(0.08, 0.08, 0.08), dark, body, x, 0.04, z);
   }
-  mesh(box(W, 0.66, D), wood, body, 0, 0.41, 0);
-  mesh(box(W + 0.04, 0.05, D + 0.04), dark, body, 0, 0.765, 0);
-  mesh(box(W - 0.1, 0.5, 0.02), dark, body, 0, 0.43, D / 2);
-  mesh(box(W - 0.16, 0.44, 0.02), palette.mat(palette.woodLight), body, 0, 0.43, D / 2 + 0.01);
+  mesh(box(W, 0.74, D), wood, body, 0, 0.45, 0);
+  mesh(box(W + 0.04, 0.05, D + 0.04), dark, body, 0, 0.84, 0);
+  mesh(box(W - 0.1, 0.56, 0.02), dark, body, 0, 0.44, D / 2);
+  for (const x of [-0.33, 0.33]) mesh(box(0.56, 0.48, 0.02), palette.mat(palette.woodLight), body, x, 0.44, D / 2 + 0.01);
+  // lever console on the front of the deck
+  mesh(box(1.0, 0.14, 0.2), dark, body, 0, 0.935, D / 2 - 0.1);
+  mesh(box(1.02, 0.02, 0.22), brass, body, 0, 1.01, D / 2 - 0.1);
 
   // upper works: iron back plate with brass rim
   const top = new THREE.Group();
-  top.position.set(0, 0.79, -0.08);
+  top.position.set(0, 0.865, -0.12);
   body.add(top);
-  mesh(box(1.24, 0.58, 0.05), iron, top, 0, 0.29, 0);
-  mesh(box(1.28, 0.03, 0.07), brass, top, 0, 0.59, 0);
-  for (const x of [-0.63, 0.63]) mesh(box(0.03, 0.6, 0.07), brass, top, x, 0.29, 0);
+  mesh(box(1.24, 0.94, 0.05), iron, top, 0, 0.47, 0);
+  mesh(box(1.28, 0.03, 0.07), brass, top, 0, 0.95, 0);
+  for (const x of [-0.63, 0.63]) mesh(box(0.03, 0.96, 0.07), brass, top, x, 0.47, 0);
   // chimney and pressure gauge for character
-  mesh(cyl(0.05, 0.06, 0.22, 8), copper, top, 0.48, 0.7, -0.02);
-  mesh(cyl(0.07, 0.07, 0.03, 8), copper, top, 0.48, 0.815, -0.02);
-  const gauge = mesh(cyl(0.07, 0.07, 0.03, 16), brass, top, -0.5, 0.47, 0.04);
+  mesh(cyl(0.05, 0.06, 0.22, 8), copper, top, 0.5, 1.07, 0);
+  mesh(cyl(0.07, 0.07, 0.03, 8), copper, top, 0.5, 1.185, 0);
+  const gauge = mesh(cyl(0.07, 0.07, 0.03, 16), brass, top, -0.5, 0.84, 0.04);
   gauge.rotation.x = Math.PI / 2;
-  mesh(cyl(0.058, 0.058, 0.01, 16), palette.mat(palette.paper), top, -0.5, 0.47, 0.058).rotation.x = Math.PI / 2;
-  const needle = mesh(box(0.008, 0.05, 0.006), palette.mat(palette.fabric), top, -0.5, 0.485, 0.066);
+  mesh(cyl(0.058, 0.058, 0.01, 16), palette.mat(palette.paper), top, -0.5, 0.84, 0.058).rotation.x = Math.PI / 2;
+  const needle = mesh(box(0.008, 0.05, 0.006), palette.mat(palette.fabric), top, -0.5, 0.855, 0.066);
   needle.rotation.z = -0.6;
 
   // gear train: left, (missing) middle, right, plus a small one
+  const GY = 0.68;
   const gears: { g: THREE.Object3D; dir: number }[] = [];
   const addGear = (x: number, y: number, r: number, teeth: number, dir: number): THREE.Mesh => {
     const g = mesh(gearGeometry(r, teeth, 0.04), brass, top, x, y, 0.05);
     gears.push({ g, dir: dir / r });
     return g;
   };
-  addGear(-0.27, 0.3, 0.17, 14, 1);
-  addGear(0.3, 0.3, 0.15, 12, 1);
-  addGear(0.15, 0.1, 0.07, 8, -1);
-  // axles
-  for (const [x, y] of [[-0.27, 0.3], [0.3, 0.3], [0.15, 0.1]] as const) {
+  addGear(-0.3, GY, 0.17, 14, 1);
+  addGear(0.29, GY, 0.15, 12, 1);
+  addGear(0.4, GY - 0.2, 0.07, 8, -1);
+  for (const [x, y] of [[-0.3, GY], [0.29, GY], [0.4, GY - 0.2]] as const) {
     mesh(cyl(0.025, 0.025, 0.08, 8), iron, top, x, y, 0.06).rotation.x = Math.PI / 2;
   }
-  // the empty axle where the gear belongs: a short peg with a brass ring marking the spot
-  const peg = mesh(cyl(0.022, 0.022, 0.12, 8), copper, top, 0.0, 0.33, 0.07);
+  // the empty axle where the gear belongs: a copper peg on a dark socket ringed in brass
+  const peg = mesh(cyl(0.022, 0.022, 0.12, 8), copper, top, 0.0, GY, 0.07);
   peg.rotation.x = Math.PI / 2;
-  const socket = mesh(cyl(0.05, 0.05, 0.01, 16), shadow, top, 0.0, 0.33, 0.03);
+  const socket = mesh(cyl(0.11, 0.11, 0.01, 20), shadow, top, 0.0, GY, 0.03);
   socket.rotation.x = Math.PI / 2;
-  const fitted = mesh(gearGeometry(0.12, 10, 0.045), palette.mat(palette.brass, { metallic: true, emissive: 0x221500 }), top, 0.0, 0.33, 0.07);
-  gears.push({ g: fitted, dir: -1 / 0.12 });
+  mesh(torus(0.11, 0.008, 4, 24), brass, top, 0.0, GY, 0.036);
+  const fitted = mesh(gearGeometry(0.135, 11, 0.045), brass, top, 0.0, GY, 0.07);
+  gears.push({ g: fitted, dir: -1 / 0.135 });
 
-  // levers on the cabinet front
+  // levers on the console, letter plates on its front, right under each lever
   const parts: Record<string, THREE.Object3D> = {};
   const seq = sequenceFor(node);
   const leverIds = seq?.parts ?? ['a', 'b', 'c'];
   const lever = (id: string, i: number): THREE.Group => {
-    const x = (i - (leverIds.length - 1) / 2) * 0.36;
-    // slot, hub
-    mesh(box(0.06, 0.26, 0.01), shadow, body, x, 0.58, D / 2 + 0.022);
+    const x = (i - (leverIds.length - 1) / 2) * 0.24;
+    mesh(box(0.06, 0.012, 0.16), shadow, body, x, 1.021, D / 2 - 0.1);
     const pivot = new THREE.Group();
-    pivot.position.set(x, 0.5, D / 2 + 0.05);
+    pivot.position.set(x, 1.03, D / 2 - 0.09);
     body.add(pivot);
-    const hub = mesh(cyl(0.055, 0.055, 0.06, 12), iron, pivot, 0, 0, 0);
+    const hub = mesh(cyl(0.05, 0.05, 0.07, 12), iron, pivot, 0, 0, 0);
     hub.rotation.z = Math.PI / 2;
-    mesh(box(0.04, 0.34, 0.04), iron, pivot, 0, 0.17, 0);
-    mesh(sphere(0.055, 10, 8), palette.mat(palette.fabric), pivot, 0, 0.36, 0);
-    // letter plate under the lever
+    mesh(box(0.045, 0.22, 0.045), iron, pivot, 0, 0.11, 0);
+    mesh(sphere(0.06, 10, 8), palette.mat(palette.fabric), pivot, 0, 0.25, 0);
     const letter = id.toUpperCase();
     const mat = texMat(`letter:${letter}`, palette, palette.paper, 128, 128, (c, w, h) => {
       c.fillStyle = hex(palette.paper);
@@ -99,16 +101,16 @@ export const machine: Prefab = (node, palette) => {
       c.textBaseline = 'middle';
       c.fillText(letter, w / 2, h / 2 + 5);
     }, { glow: 0.3 });
-    mesh(box(0.15, 0.15, 0.012), brass, body, x, 0.3, D / 2 + 0.024);
-    mesh(box(0.125, 0.125, 0.006), mat, body, x, 0.3, D / 2 + 0.032);
+    mesh(box(0.13, 0.115, 0.012), brass, body, x, 0.935, D / 2 + 0.006);
+    mesh(box(0.11, 0.095, 0.006), mat, body, x, 0.935, D / 2 + 0.014);
     return pivot;
   };
   leverIds.forEach((id, i) => (parts[id] = lever(id, i)));
 
   // key tray on the right side of the cabinet top
-  mesh(box(0.22, 0.03, 0.16), brass, body, 0.5, 0.8, 0.15);
+  mesh(box(0.16, 0.03, 0.2), brass, body, 0.6, 0.88, 0.15);
   const key = new THREE.Group();
-  key.position.set(0.5, 0.83, 0.15);
+  key.position.set(0.6, 0.905, 0.15);
   key.rotation.x = -Math.PI / 2;
   body.add(key);
   mesh(cyl(0.025, 0.025, 0.012, 12), brass, key, -0.05, 0, 0).rotation.x = Math.PI / 2;
@@ -178,7 +180,7 @@ export const machine: Prefab = (node, palette) => {
           done,
         );
         key.visible = true;
-        anim.add(500, (k) => (key.position.y = 0.83 + (1 - k) * 0.25));
+        anim.add(500, (k) => (key.position.y = 0.905 + (1 - k) * 0.25));
       } else if (e.type === 'rejected') {
         shake(anim, body, done, 0.008);
       } else {

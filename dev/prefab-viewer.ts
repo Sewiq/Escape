@@ -43,8 +43,8 @@ function place(node: NodeDef, at: THREE.Object3D, origin = false): PrefabInstanc
 }
 
 function lights(roomSize: [number, number, number]): void {
-  scene.add(new THREE.HemisphereLight(0xfff1d6, 0x4a3020, 1.2));
-  const p = new THREE.PointLight(0xffd7a0, 14, 0, 1.6);
+  scene.add(new THREE.HemisphereLight(0xffe7c2, 0x3a2414, 0.9));
+  const p = new THREE.PointLight(0xffc98a, 9, 0, 1.6);
   p.position.set(0, roomSize[1] - 0.4, 0.4);
   scene.add(p);
   const p2 = new THREE.PointLight(0xffc98a, 5, 0, 1.6);
@@ -210,7 +210,7 @@ for (const [label, fn] of actions) {
 (window as unknown as Record<string, unknown>).__fire = (label: string) => actions.get(label)?.();
 (window as unknown as Record<string, unknown>).__tris = tris;
 (window as unknown as Record<string, unknown>).__finish = () => {
-  for (const inst of running) inst.update?.(10000);
+  for (const inst of running) for (let i = 0; i < 20 && inst.update?.(10000); i++);
   running = [];
 };
 

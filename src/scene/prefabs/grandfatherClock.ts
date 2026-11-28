@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Prefab } from '../api';
 import { registerPrefab } from './index';
 import { clockFace } from './clockFace';
-import { Animator, box, cyl, floorShadow, mesh, shake, sphere } from './shared';
+import { Animator, box, cyl, floorShadow, geo, mesh, shake, sphere } from './shared';
 
 // Standing clock, 0.56 m wide, 2.05 m tall, 0.36 m deep. Face centre at y = 1.6 (the close-up height).
 // Shows params.minutes, fixed.
@@ -40,10 +40,8 @@ export const grandfatherClock: Prefab = (node, palette) => {
   mesh(box(0.52, 0.5, 0.32), wood, body, 0, 1.59, 0);
   mesh(box(0.56, 0.05, 0.36), dark, body, 0, 1.865, 0);
   // bonnet: low triangular pediment
-  const ped = mesh(cyl(0.32, 0.32, 0.3, 3), wood, body, 0, 1.93, 0);
-  ped.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-  ped.scale.set(1, 1, 0.28);
-  const finial = mesh(sphere(0.035, 8, 6), brass, body, 0, 2.03, 0);
+  mesh(pedimentGeometry(), wood, body, 0, 1.89, 0);
+  const finial = mesh(sphere(0.035, 8, 6), brass, body, 0, 2.05, 0);
   finial.scale.y = 1.3;
   // brass bezel and face
   const bezel = mesh(cyl(0.215, 0.215, 0.03, 28), brass, body, 0, 1.6, 0.165);
@@ -71,5 +69,14 @@ export const grandfatherClock: Prefab = (node, palette) => {
     update: (dt) => anim.update(dt),
   };
 };
+
+function pedimentGeometry(): THREE.BufferGeometry {
+  return geo('gclock-pediment', () => {
+    const s = new THREE.Shape([new THREE.Vector2(-0.29, 0), new THREE.Vector2(0.29, 0), new THREE.Vector2(0, 0.13)]);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: false });
+    g.translate(0, 0, -0.16);
+    return g;
+  });
+}
 
 registerPrefab('grandfatherClock', grandfatherClock);
