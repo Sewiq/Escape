@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { t } from '../../src/i18n';
+import { watchmaker } from '../../src/levels/watchmaker';
+import { mountApp } from '../../src/ui/index';
+import { appHarness, must, q, tap } from './helpers';
+
+let root: HTMLElement;
+beforeEach(() => {
+  root = document.createElement('div');
+  document.body.appendChild(root);
+});
+afterEach(() => {
+  root.remove();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  delete (document as { visibilityState?: unknown }).visibilityState;
+});
+
+function setVisibility(state: 'hidden' | 'visible') {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+describe('mountApp', () => {
+  it('shows Continue only when a save exists and resumes it', () => {
+    const fresh = appHarness();
+    const a = mountApp(root, fresh.deps);
+    expect(q(root, '[data-ui="continue"]')).toBeNull();
+    expect(q(root, '[data-ui="start"]')).not.toBeNull();
+    a.destroy();
+
+    const saved = appHarness({ saved: true });
+    mountApp(root, saved.deps);
+    expect(q(root, '[data-ui="start"]')).toBeNull();
+    tap(root, '[data-ui="continue"]');
+    expect(saved.current().resume).toBe(true);
+    expect(q(root, '[data-ui="menu"]')).toBeNull();
+    expect(q(root, '[data-item="small-key"]')).not.toBeNull();
+  });
+
+  it('starting mounts HUD, inventory and opens pads for code/dial nodes', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    expect(h.current().resume).toBe(false);
+    expect(q(root, '[data-ui="hud"]')).not.toBeNull();
+    expect(q(root, '[data-ui="inventory"]')).not.toBeNull();
+    const { game, scene } = h.current();
+
+    scene.act('coat');
+    expect(game.getState().inventory).toContain('small-key');
+    expect(q(root, '[data-item="small-key"]')).not.toBeNull();
+
+    scene.act('study-lock');
+    expect(q(root, '[data-ui="code-pad"]')).not.toBeNull();
+    for (const [w, n] of [[0, 3], [1, 5], [2, 2]] as const) {
+      for (let i = 0; i < n; i++) tap(root, `[data-wheel="${w}"] [data-ui="up"]`);
+    }
+    tap(root, '[data-ui="confirm"]');
+    expect(q(root, '[data-ui="code-pad"]')).toBeNull();
+    expect(game.getState().solved).toContain('study-lock');
+  });
+
+  it('dispatches press for parts and opens the dial pad with live preview', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const { game, scene } = h.current();
+    for (const a of watchmaker.solution) {
+      if (a.type === 'press') break;
+      game.dispatch(a);
+    }
+    scene.act('bookshelf', 'blue');
+    expect(game.getState().sequence['bookshelf']).toEqual(['blue']);
+    for (const p of ['red', 'yellow', 'green']) scene.act('bookshelf', p);
+    game.dispatch({ type: 'select', item: 'clock-hand' });
+    scene.act('wall-clock-mount');
+    scene.act('wall-clock-dial');
+    expect(q(root, '[data-ui="dial-pad"]')).not.toBeNull();
+    tap(root, '[data-ui="h+1"]');
+    expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', 60);
+  });
+
+  it('back button follows the scene focus', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const { scene } = h.current();
+    expect(must(root, '[data-ui="back"]').hidden).toBe(true);
+    scene.setFocus(['coat']);
+    expect(must(root, '[data-ui="back"]').hidden).toBe(false);
+    tap(root, '[data-ui="back"]');
+    expect(scene.back).toHaveBeenCalledTimes(1);
+    expect(must(root, '[data-ui="back"]').hidden).toBe(true);
+  });
+
+  it('hint button opens the hint panel with steps', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    tap(root, '[data-ui="hint"]');
+    expect(must(root, '[data-ui="hint-text"]').textContent).toBe(t('hint.coat.1'));
+    expect(must(root, '[data-ui="hint-step"]').textContent).toBe('1/3');
+    tap(root, '[data-ui="hint"]');
+    tap(root, '[data-ui="hint"]');
+    tap(root, '[data-ui="hint"]');
+    expect(must(root, '[data-ui="hint-step"]').textContent).toBe('3/3');
+  });
+
+  it('shows the end screen after the solution and replays with a fresh session', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const first = h.current();
+    first.game.dispatch({ type: 'hint' });
+    first.game.dispatch({ type: 'hint' });
+    h.clock.t += 125_000;
+    for (const a of watchmaker.solution) first.game.dispatch(a);
+    const end = must(root, '[data-ui="end-screen"]');
+    expect(end.textContent).toContain(t('ui.escaped'));
+    expect(end.textContent).toContain(t('ui.time', { time: '02:05' }));
+    expect(end.textContent).toContain(t('ui.hintsUsed', { count: 2 }));
+    tap(root, '[data-ui="replay"]');
+    expect(first.scene.dispose).toHaveBeenCalled();
+    expect(h.sessions.length).toBe(2);
+    expect(h.current().resume).toBe(false);
+    expect(q(root, '[data-ui="end-screen"]')).toBeNull();
+    expect(q(root, '[data-ui="hud"]')).not.toBeNull();
+    expect(root.querySelectorAll('[data-ui="hud"]').length).toBe(1);
+  });
+
+  it('pauses on hidden and resumes on visible', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const { game } = h.current();
+    h.clock.t += 1000;
+    setVisibility('hidden');
+    const at = game.getElapsedMs();
+    h.clock.t += 5000;
+    expect(game.getElapsedMs()).toBe(at);
+    setVisibility('visible');
+    h.clock.t += 2000;
+    expect(game.getElapsedMs()).toBe(at + 2000);
+  });
+
+  it('unlocks audio on the first pointerdown and wires mute', () => {
+    const h = appHarness();
+    let muted = false;
+    const audio = { play: vi.fn(), unlock: vi.fn(), isMuted: () => muted, setMuted: vi.fn((m: boolean) => (muted = m)) };
+    mountApp(root, { ...h.deps, audio });
+    root.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    root.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(audio.unlock).toHaveBeenCalledTimes(1);
+    tap(root, '[data-ui="start"]');
+    tap(root, '[data-ui="mute"]');
+    expect(audio.setMuted).toHaveBeenCalledWith(true);
+  });
+
+  it('destroy removes all nodes, timers and listeners', () => {
+    vi.useFakeTimers();
+    const h = appHarness();
+    const app = mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const { game, scene } = h.current();
+    const pause = vi.spyOn(game, 'pause');
+    app.destroy();
+    expect(root.innerHTML).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+    expect(scene.dispose).toHaveBeenCalled();
+    setVisibility('hidden');
+    expect(pause).not.toHaveBeenCalled();
+    scene.setFocus(['coat']);
+    scene.act('study-lock');
+    game.dispatch({ type: 'tap', node: 'coat' });
+    expect(root.innerHTML).toBe('');
+  });
+});

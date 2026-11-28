@@ -1,0 +1,172 @@
+import './ui.css';
+import type { Game } from '../app/game';
+import type { Id, LevelDef } from '../engine/types';
+import type { SceneController } from '../scene/api';
+import { mountCodePad } from './codePad';
+import { mountDialPad } from './dialPad';
+import { el } from './dom';
+import { mountEndScreen } from './endScreen';
+import { mountHintPanel, type HintPanel } from './hintPanel';
+import { mountHud } from './hud';
+import { mountInventory } from './inventory';
+import { mountMenu } from './menu';
+import type { AudioLike, Mounted } from './types';
+
+export type { AudioLike, Mounted } from './types';
+
+export interface AppDeps {
+  level: LevelDef;
+  hasSave(): boolean;
+  /** Creates game + scene (the coordinator supplies it). */
+  createSession(resume: boolean): { game: Game; scene: SceneController };
+  audio?: AudioLike;
+  /** Real item icons; falls back to item names. */
+  iconFor?: (icon: string) => Element | null;
+}
+
+export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
+  const { level } = deps;
+  const layer = el('div', { class: 'esc-ui' });
+  root.append(layer);
+
+  let session: { game: Game; scene: SceneController } | null = null;
+  let sessionToken = 0; // invalidates scene callbacks of disposed sessions
+  let parts: Mounted[] = [];
+  let hints: HintPanel | null = null;
+  let pad: Mounted | null = null;
+  let modal: Mounted | null = null;
+  let offGame: (() => void) | null = null;
+
+  const closePad = (): void => {
+    pad?.destroy();
+    pad = null;
+  };
+  const closePanels = (): void => {
+    closePad();
+    hints?.close();
+  };
+
+  const setModal = (m: Mounted | null): void => {
+    modal = m;
+    layer.classList.toggle('has-modal', m !== null);
+  };
+
+  function showMenu(): void {
+    setModal(mountMenu(layer, {
+      title: level.title,
+      hasSave: deps.hasSave(),
+      onStart: (resume) => {
+        modal?.destroy();
+        setModal(null);
+        startSession(resume);
+      },
+    }));
+  }
+
+  function onNodeAction(game: Game, scene: SceneController, nodeId: Id, part?: Id): void {
+    const node = level.nodes.find((n) => n.id === nodeId);
+    const st = game.getState();
+    const kind = node?.mechanism.kind;
+    const ready =
+      node !== undefined &&
+      !st.solved.includes(node.id) &&
+      (node.enabledWhen ?? []).every((id) => st.solved.includes(id));
+    closePanels();
+    if (node && ready && kind === 'code') {
+      pad = mountCodePad(layer, { game, node, onClose: closePad });
+    } else if (node && ready && kind === 'dial') {
+      pad = mountDialPad(layer, {
+        game,
+        node,
+        preview: (m) => scene.previewDial(node.id, m),
+        onClose: closePad,
+      });
+    } else if (part !== undefined) {
+      game.dispatch({ type: 'press', node: nodeId, part });
+    } else {
+      game.dispatch({ type: 'tap', node: nodeId });
+    }
+  }
+
+  function startSession(resume: boolean): void {
+    const s = deps.createSession(resume);
+    session = s;
+    const token = ++sessionToken;
+    const { game, scene } = s;
+
+    scene.onNodeAction((node, part) => {
+      if (token === sessionToken && !modal) onNodeAction(game, scene, node, part);
+    });
+
+    const hintPanel = mountHintPanel(layer, { game });
+    hints = hintPanel;
+    parts = [
+      mountHud(layer, {
+        game,
+        scene,
+        audio: deps.audio,
+        onHint: () => {
+          closePad();
+          hintPanel.request();
+        },
+      }),
+      mountInventory(layer, { game, items: level.items, iconFor: deps.iconFor }),
+      hintPanel,
+    ];
+
+    offGame = game.subscribe((events, state) => {
+      if (events.some((e) => e.type === 'escaped') && !modal) {
+        closePanels();
+        setModal(mountEndScreen(layer, {
+          elapsedMs: game.getElapsedMs(),
+          hintsUsed: state.hintsUsed,
+          onReplay: () => {
+            endSession();
+            startSession(false);
+          },
+        }));
+      }
+    });
+  }
+
+  function endSession(): void {
+    closePad();
+    parts.forEach((p) => p.destroy());
+    parts = [];
+    hints = null;
+    modal?.destroy();
+    setModal(null);
+    offGame?.();
+    offGame = null;
+    sessionToken++;
+    session?.scene.dispose();
+    session = null;
+  }
+
+  const onVisibility = (): void => {
+    if (!session) return;
+    if (document.visibilityState === 'hidden') session.game.pause();
+    else session.game.resume();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  const audio = deps.audio;
+  const unlock = (): void => {
+    root.removeEventListener('pointerdown', unlock, true);
+    audio?.unlock();
+  };
+  if (audio) root.addEventListener('pointerdown', unlock, true);
+
+  showMenu();
+
+  return {
+    destroy() {
+      endSession();
+      modal?.destroy();
+      setModal(null);
+      document.removeEventListener('visibilitychange', onVisibility);
+      root.removeEventListener('pointerdown', unlock, true);
+      layer.remove();
+    },
+  };
+}
