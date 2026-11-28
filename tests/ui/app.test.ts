@@ -192,6 +192,47 @@ describe('mountApp', () => {
     expect(q(root, '[data-ui="end-screen"]')).toBeNull();
   });
 
+  it('falls back to a fresh game when resuming the save throws', () => {
+    const h = appHarness({ saved: true });
+    const discardSave = vi.fn(() => h.storage.data.clear());
+    const createSession = h.deps.createSession;
+    mountApp(root, {
+      ...h.deps,
+      discardSave,
+      createSession(resume) {
+        if (resume) throw new Error('unknown room attic');
+        return createSession(resume);
+      },
+    });
+    tap(root, '[data-ui="continue"]');
+    expect(discardSave).toHaveBeenCalledTimes(1);
+    expect(h.sessions.length).toBe(1);
+    expect(h.current().resume).toBe(false);
+    expect(h.current().game.getState().inventory).toEqual([]);
+    expect(q(root, '[data-ui="hud"]')).not.toBeNull();
+    expect(q(root, '[data-ui="inventory"]')).not.toBeNull();
+  });
+
+  it('does not fall back when WebGL is missing', () => {
+    const h = appHarness({ saved: true });
+    const discardSave = vi.fn();
+    const createSession = vi.fn((_resume: boolean): never => {
+      throw new Error('no-webgl');
+    });
+    mountApp(root, { ...h.deps, discardSave, createSession });
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent): void => {
+      errors.push(e.error);
+      e.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    tap(root, '[data-ui="continue"]');
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([new Error('no-webgl')]);
+    expect(createSession).toHaveBeenCalledTimes(1);
+    expect(discardSave).not.toHaveBeenCalled();
+  });
+
   it('pauses on hidden and resumes on visible', () => {
     const h = appHarness();
     mountApp(root, h.deps);

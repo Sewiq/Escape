@@ -42,7 +42,7 @@ describe('game session', () => {
     const { game, clock, storage } = setup();
     clock.t += 7000;
     game.dispatch({ type: 'tap', node: 'coat' });
-    expect(loadSave(storage, watchmaker.id)!.state.inventory).toContain('small-key');
+    expect(loadSave(storage, watchmaker)!.state.inventory).toContain('small-key');
     const clock2 = { t: 50000 };
     const g2 = createGame(watchmaker, { storage, now: () => clock2.t, resume: true });
     expect(g2.getState()).toEqual(game.getState());
@@ -89,7 +89,7 @@ describe('game session', () => {
     const { game, clock, storage } = setup();
     clock.t += 4000;
     game.pause();
-    expect(loadSave(storage, watchmaker.id)!.elapsedMs).toBe(4000);
+    expect(loadSave(storage, watchmaker)!.elapsedMs).toBe(4000);
   });
 
   it('clears the save and stops the clock on escape', () => {

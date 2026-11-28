@@ -42,7 +42,7 @@ function webglAvailable(): boolean {
 
 const deps: AppDeps = {
   level: watchmaker,
-  hasSave: () => loadSave(storage, watchmaker.id) !== null,
+  hasSave: () => loadSave(storage, watchmaker) !== null,
   createSession(resume) {
     if (!resume) clearSave(storage, watchmaker.id); // "start over" must not leave the old save behind
     const game = createGame(watchmaker, { storage, now: Date.now, resume });
@@ -64,6 +64,7 @@ const deps: AppDeps = {
     if (debug) (window as unknown as { __escape: unknown }).__escape = { game, scene };
     return { game, scene };
   },
+  discardSave: () => clearSave(storage, watchmaker.id),
   audio,
   iconFor: itemIcon,
 };

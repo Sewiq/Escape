@@ -94,7 +94,7 @@ export function appHarness(opts: { saved?: boolean } = {}) {
   const sessions: { game: Game; scene: FakeScene; resume: boolean }[] = [];
   const deps: AppDeps = {
     level: watchmaker,
-    hasSave: () => loadSave(storage, watchmaker.id) !== null,
+    hasSave: () => loadSave(storage, watchmaker) !== null,
     createSession(resume) {
       const game = createGame(watchmaker, { storage, now: () => clock.t, resume });
       const scene = fakeScene(game);

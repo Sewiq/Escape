@@ -240,6 +240,25 @@ test('reload offers Continue and restores inventory and room', async ({ page }) 
   expect(await rectOf(page, 'bookshelf')).not.toBeNull();
 });
 
+test('a save naming a room the level does not have still leads to a playable game', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = {
+      levelId: 'watchmaker', room: 'attic', inventory: [], selected: null, solved: [],
+      sequence: {}, hintLevel: {}, hintsUsed: 0, escaped: false,
+    };
+    localStorage.setItem('escape.save.watchmaker', JSON.stringify({ version: 1, state, elapsedMs: 5000 }));
+  });
+  await page.goto('/?debug');
+  await expect(ui(page, 'continue')).toHaveCount(0);
+  await ui(page, 'start').tap();
+  await expect(ui(page, 'hud')).toBeVisible();
+  await waitIdle(page);
+  expect(await room(page)).toBe('hall');
+  await tapNode(page, 'coat'); // close-up
+  await tapNode(page, 'coat'); // take
+  await expect(item(page, 'small-key')).toBeVisible();
+});
+
 test('every visible button in every overlay state is at least 44x44 px', async ({ page }) => {
   const small: string[] = [];
   const check = async (state: string) => {

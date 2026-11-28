@@ -23,8 +23,10 @@ const DONE_TIMEOUT_MS = 3000;
 type Target = { host: Id; part?: PartRef };
 
 export function createScene(canvas: HTMLCanvasElement, game: Game): SceneController {
-  const renderer = createRenderer(canvas);
   const level = game.level;
+  // Fail before touching the GPU: the caller falls back to a fresh game.
+  if (!level.rooms.some((r) => r.id === game.getState().room)) throw new Error(`unknown room ${game.getState().room}`);
+  const renderer = createRenderer(canvas);
   const palette = createPalette();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c08);

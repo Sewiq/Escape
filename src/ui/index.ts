@@ -20,6 +20,8 @@ export interface AppDeps {
   hasSave(): boolean;
   /** Creates game + scene (the coordinator supplies it). */
   createSession(resume: boolean): { game: Game; scene: SceneController };
+  /** Drops the stored save (used when resuming it fails). */
+  discardSave?(): void;
   audio?: AudioLike;
   /** Real item icons; falls back to item names. */
   iconFor?: (icon: string) => Element | null;
@@ -89,8 +91,23 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     }
   }
 
+  /**
+   * Creates the session; a save that cannot be resumed (whatever the reason, except a missing
+   * WebGL, which the coordinator reports itself) is discarded and a fresh game starts instead,
+   * so "Continue" never leaves a blank screen.
+   */
+  function createSession(resume: boolean): { game: Game; scene: SceneController } {
+    try {
+      return deps.createSession(resume);
+    } catch (err) {
+      if (!resume || (err instanceof Error && err.message === 'no-webgl')) throw err;
+      deps.discardSave?.();
+      return deps.createSession(false);
+    }
+  }
+
   function startSession(resume: boolean): void {
-    const s = deps.createSession(resume);
+    const s = createSession(resume);
     session = s;
     const token = ++sessionToken;
     const { game, scene } = s;

@@ -18,7 +18,7 @@ export function createGame(
   opts: { storage: StorageLike | null; now: () => number; resume: boolean },
 ): Game {
   const { storage, now } = opts;
-  const saved = opts.resume ? loadSave(storage, level.id) : null;
+  const saved = opts.resume ? loadSave(storage, level) : null;
 
   let state: GameState = saved ? saved.state : initialState(level);
   let accumulated = saved ? saved.elapsedMs : 0;

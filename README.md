@@ -38,6 +38,11 @@ Nigdy nie uruchamiaj `playwright install` — Chromium jest już zainstalowany w
 4. Teksty widoczne dla gracza tylko w `src/i18n/pl.ts`; w danych poziomu same klucze.
 5. Nowe meble (klocki): plik w `src/scene/prefabs/`, import w `src/scene/prefabs/all.ts`.
 
+Zapis gry jest sprawdzany względem poziomu (pokój, przedmioty, węzły, części sekwencji, poziomy
+podpowiedzi); niezgodny zapis menu pomija i nie proponuje „Kontynuuj". Po zmianie identyfikatorów
+pokoi, przedmiotów, węzłów lub części w istniejącym domu podbij `SAVE_VERSION` w `src/app/save.ts`,
+żeby stare zapisy zostały odrzucone wprost.
+
 ## Architektura
 
 - `src/engine` — czysta logika: `reduce(level, state, action)`, podpowiedzi, walidacja; bez DOM i Three.js.
