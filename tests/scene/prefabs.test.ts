@@ -8,6 +8,7 @@ import { watchmaker } from '../../src/levels/watchmaker';
 import type { GameEvent, NodeDef } from '../../src/engine/types';
 import type { PrefabInstance } from '../../src/scene/api';
 import { ITEM_ICONS, itemIconMarkup } from '../../src/scene/itemIcons';
+import { buildRoom } from '../../src/scene/roomBuilder';
 
 const palette = createPalette();
 const real = watchmaker.nodes.filter((n) => n.prefab !== 'none');
@@ -180,5 +181,48 @@ describe('bookshelf hidden gear', () => {
     const inst = make(n);
     inst.setState?.(true);
     expect(shown(gearOf(inst))).toBe(false);
+  });
+});
+
+describe('machine key and levers', () => {
+  const n = watchmaker.nodes.find((x) => x.id === 'machine-gear')!;
+  const keyOf = (inst: PrefabInstance): THREE.Object3D => {
+    const k = named(inst, 'tray-key');
+    expect(k.length).toBe(1);
+    return k[0]!;
+  };
+  const gearAngles = (inst: PrefabInstance): number[] => named(inst, 'train-gear').map((g) => g.rotation.z);
+
+  it('drops the key into the tray, then removes it once it is given', () => {
+    const inst = make(n);
+    inst.setState?.(true); // gear fitted
+    expect(shown(keyOf(inst))).toBe(false);
+    let seen = false;
+    runAnim(inst, { type: 'solved', node: 'machine-levers' }, () => {
+      if (shown(keyOf(inst))) seen = true;
+    });
+    expect(seen).toBe(true);
+    expect(shown(keyOf(inst))).toBe(false);
+  });
+
+  it('a restored solved machine shows all levers pulled, gears turned to their end state, no key', () => {
+    const live = make(n);
+    live.setState?.(true);
+    for (const [count, part] of ['c', 'a'].entries()) {
+      runAnim(live, { type: 'sequenceProgress', node: 'machine-levers', count: count + 1 });
+      expect(live.parts![part]!.rotation.x).toBeGreaterThan(0.5);
+    }
+    runAnim(live, { type: 'solved', node: 'machine-levers' });
+
+    const built = buildRoom(watchmaker, 'workshop', palette, ['machine-gear', 'machine-levers']);
+    const restored = built.instances.get('machine-gear')!;
+    for (const p of ['a', 'b', 'c']) {
+      expect(restored.parts![p]!.rotation.x, p).toBeCloseTo(live.parts![p]!.rotation.x, 5);
+      expect(restored.parts![p]!.rotation.x, p).toBeGreaterThan(0.5);
+    }
+    expect(gearAngles(restored).length).toBeGreaterThan(0);
+    expect(gearAngles(restored)).toEqual(gearAngles(live));
+    expect(gearAngles(restored)).not.toEqual(gearAngles(make(n)));
+    expect(shown(keyOf(restored))).toBe(false);
   });
 });
