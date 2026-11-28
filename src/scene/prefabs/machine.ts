@@ -167,7 +167,7 @@ export const machine: Prefab = (node, palette) => {
       } else if (e.type === 'sequenceReset') {
         const fin = after(leverIds.length, done);
         for (const id of leverIds) tilt(id, false, fin);
-      } else if (e.type === 'solved') {
+      } else if (e.type === 'solved' && seq !== null && e.node === seq.id) {
         // child levers solved: last lever, gears spin, key drops into the tray
         tilt(order[order.length - 1], true, () => {});
         setFitted(true);

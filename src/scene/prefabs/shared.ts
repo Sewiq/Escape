@@ -82,25 +82,30 @@ let shadowMat: THREE.Material | null = null;
 /** Dark soft ellipse on the floor under standing furniture (no real shadows). */
 export function floorShadow(parent: THREE.Object3D, w: number, d: number, palette: Palette): THREE.Mesh {
   if (!shadowMat) {
+    // alphaMap reads the green channel of linear data: an opaque greyscale blob, white centre to
+    // black edge, kept dark well past the furniture's footprint so the rim actually shows.
     const tex = canvasTexture('shadow', 64, 64, (c, s) => {
       const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-      g.addColorStop(0, 'rgba(0,0,0,0.75)');
-      g.addColorStop(0.6, 'rgba(0,0,0,0.45)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
+      g.addColorStop(0, 'rgb(255,255,255)');
+      g.addColorStop(0.55, 'rgb(230,230,230)');
+      g.addColorStop(0.8, 'rgb(120,120,120)');
+      g.addColorStop(1, 'rgb(0,0,0)');
       c.fillStyle = g;
       c.fillRect(0, 0, s, s);
     });
+    if (tex) tex.colorSpace = THREE.NoColorSpace;
     shadowMat = new THREE.MeshBasicMaterial({
       color: palette.shadow,
       transparent: true,
-      opacity: tex ? 0.55 : 0.3,
+      opacity: tex ? 0.6 : 0.3,
       depthWrite: false,
       ...(tex ? { alphaMap: tex } : {}),
     });
   }
   const m = new THREE.Mesh(plane(1, 1), shadowMat);
   m.rotation.x = -Math.PI / 2;
-  m.scale.set(w, d, 1);
+  // The blob reaches past the footprint (w × d) so its soft rim shows around the furniture.
+  m.scale.set(w * 1.3, d * 1.6, 1);
   m.position.y = 0.003;
   m.renderOrder = -1;
   parent.add(m);
@@ -225,8 +230,19 @@ export class Animator {
     return this.list.length > 0;
   }
 
-  /** Drop running tweens without completing them (used by setState). */
+  /**
+   * Finish running tweens at once (used by setState): each jumps to its end state and its
+   * `done` fires exactly once. Tweens chained from a `done` are finished too.
+   */
   clear(): void {
+    for (let guard = 0; this.list.length > 0 && guard < 100; guard++) {
+      const pending = this.list;
+      this.list = [];
+      for (const tw of pending) {
+        tw.apply(1);
+        tw.done?.();
+      }
+    }
     this.list = [];
   }
 
@@ -273,6 +289,16 @@ export function sequenceFor(node: NodeDef): { id: Id; parts: Id[]; order: Id[] }
     if (child && child.mechanism.kind === 'sequence') {
       return { id: child.id, parts: child.mechanism.parts, order: child.mechanism.order };
     }
+  }
+  return null;
+}
+
+/** Id of the node's `prefab: 'none'` child with the given mechanism kind, looked up in the registered levels. */
+export function childIdFor(node: NodeDef, kind: NodeDef['mechanism']['kind']): Id | null {
+  for (const level of LEVELS) {
+    if (!level.nodes.some((n) => n.id === node.id)) continue;
+    const child = level.nodes.find((n) => n.parent === node.id && n.prefab === 'none' && n.mechanism.kind === kind);
+    if (child) return child.id;
   }
   return null;
 }

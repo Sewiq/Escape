@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Prefab } from '../api';
 import { registerPrefab } from './index';
 import { clockFace } from './clockFace';
-import { Animator, box, cyl, mesh, shake, sphere, torus } from './shared';
+import { Animator, box, childIdFor, cyl, mesh, shake, sphere, torus } from './shared';
 
 // Wall clock with a small cabinet below, centred on the anchor (about 0.46 × 0.78 m).
 // Until its own node is solved the minute hand is missing (only the short hour hand is there);
@@ -57,6 +57,7 @@ export const wallClock: Prefab = (node, palette) => {
   mesh(box(0.2, 0.18, 0.01), wood, flap, 0, 0.11, 0.008);
   mesh(sphere(0.014, 8, 6), brass, flap, 0, 0.19, 0.02);
 
+  const dialId = childIdFor(node, 'dial');
   let minutes = INITIAL;
   let resting = INITIAL; // what the hands show when nobody is previewing
   face.setMinutes(minutes);
@@ -89,7 +90,7 @@ export const wallClock: Prefab = (node, palette) => {
         face.minute.visible = true;
         face.setMinutes(minutes);
         anim.add(450, (k) => face.minute.scale.setScalar(0.2 + 0.8 * k), done);
-      } else if (e.type === 'solved') {
+      } else if (e.type === 'solved' && dialId !== null && e.node === dialId) {
         // child dial solved: the cabinet opens and the key is taken
         resting = minutes;
         face.minute.visible = true;
