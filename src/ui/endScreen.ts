@@ -13,9 +13,9 @@ export function mountEndScreen(root: HTMLElement, deps: EndScreenDeps): Mounted 
     el('div', { class: 'esc-card esc-end-card' }, [
       icons.ornament(),
       el('h1', { class: 'esc-end-title', text: t('ui.escaped') }),
-      el('dl', { class: 'esc-stats' }, [
-        el('div', { class: 'esc-stat' }, [el('dd', { text: t('ui.time', { time: formatTime(deps.elapsedMs) }) })]),
-        el('div', { class: 'esc-stat' }, [el('dd', { text: t('ui.hintsUsed', { count: deps.hintsUsed }) })]),
+      el('ul', { class: 'esc-stats' }, [
+        el('li', { class: 'esc-stat', text: t('ui.time', { time: formatTime(deps.elapsedMs) }) }),
+        el('li', { class: 'esc-stat', text: t('ui.hintsUsed', { count: deps.hintsUsed }) }),
       ]),
       el('div', { class: 'esc-actions' }, [
         button({ class: 'esc-btn esc-btn-primary', 'data-ui': 'replay' }, [t('ui.playAgain')], deps.onReplay),

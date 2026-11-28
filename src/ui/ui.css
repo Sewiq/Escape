@@ -431,9 +431,9 @@ button.esc-slot.is-selected {
 .esc-actions { display: flex; flex-direction: column; gap: 12px; }
 .esc-actions .esc-btn { width: 100%; }
 .esc-confirm-text { margin: 0 0 4px; font-size: 18px; line-height: 1.4; }
-.esc-stats { margin: 0 0 20px; padding: 12px 0; border-top: 1px solid var(--paper-edge); border-bottom: 1px solid var(--paper-edge); }
-.esc-stat dd { margin: 4px 0; font-size: 19px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.esc-stat:first-child dd { font-size: 24px; font-weight: 700; color: var(--ink); }
+.esc-stats { list-style: none; margin: 0 0 20px; padding: 12px 0; border-top: 1px solid var(--paper-edge); border-bottom: 1px solid var(--paper-edge); }
+.esc-stat { margin: 4px 0; font-size: 19px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.esc-stat:first-child { font-size: 24px; font-weight: 700; color: var(--ink); }
 
 /* ── Motion ──────────────────────────────────────────── */
 

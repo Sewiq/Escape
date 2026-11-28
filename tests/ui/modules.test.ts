@@ -275,6 +275,9 @@ describe('end screen', () => {
     expect(root.textContent).toContain(t('ui.escaped'));
     expect(root.textContent).toContain(t('ui.time', { time: '02:05' }));
     expect(root.textContent).toContain(t('ui.hintsUsed', { count: 2 }));
+    // valid list markup: the stats are list items, no stray <dd> outside a <dl> group
+    expect(root.querySelectorAll('.esc-stats > li').length).toBe(2);
+    expect(root.querySelector('dd, dt, dl')).toBeNull();
     tap(root, '[data-ui="replay"]');
     expect(onReplay).toHaveBeenCalled();
   });

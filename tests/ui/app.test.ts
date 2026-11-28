@@ -165,6 +165,33 @@ describe('mountApp', () => {
     expect(root.querySelectorAll('[data-ui="hud"]').length).toBe(1);
   });
 
+  it('ignores callbacks from the previous session after replay', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const first = h.current();
+    for (const a of watchmaker.solution) first.game.dispatch(a);
+    tap(root, '[data-ui="replay"]');
+    const second = h.current();
+    expect(second).not.toBe(first);
+    const before = second.game.getState();
+    const html = root.innerHTML;
+
+    first.scene.setFocus(['coat']);
+    first.scene.act('study-lock');
+    first.scene.act('coat');
+    first.scene.act('bookshelf', 'blue');
+    first.game.dispatch({ type: 'tap', node: 'coat' });
+    first.game.dispatch({ type: 'hint' });
+
+    expect(second.game.getState()).toBe(before);
+    expect(root.innerHTML).toBe(html);
+    expect(must(root, '[data-ui="back"]').hidden).toBe(true);
+    expect(q(root, '[data-ui="code-pad"]')).toBeNull();
+    expect(q(root, '[data-ui="hint-panel"]')).toBeNull();
+    expect(q(root, '[data-ui="end-screen"]')).toBeNull();
+  });
+
   it('pauses on hidden and resumes on visible', () => {
     const h = appHarness();
     mountApp(root, h.deps);
