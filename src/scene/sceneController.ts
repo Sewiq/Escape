@@ -43,6 +43,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (m instanceof THREE.MeshStandardMaterial && m.metalness > 0 && m.envMap !== envMap) {
           m.envMap = envMap;
+          m.envMapIntensity = 0.5; // enough to keep brass golden, not enough to wash out iron
           m.needsUpdate = true;
         }
       }
