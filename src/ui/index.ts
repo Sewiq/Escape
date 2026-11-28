@@ -28,7 +28,15 @@ export interface AppDeps {
   iconFor?: (icon: string) => Element | null;
 }
 
-export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
+/** Why the game clock is stopped; it runs only while there is no reason at all. */
+export type PauseReason = 'hidden' | 'landscape';
+
+export interface MountedApp extends Mounted {
+  /** Adds or clears a pause reason (main.ts feeds the rotate notice in here). */
+  setPaused(reason: PauseReason, on: boolean): void;
+}
+
+export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
   const { level } = deps;
   const layer = el('div', { class: 'esc-ui' });
   root.append(layer);
@@ -40,6 +48,19 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
   let pad: Mounted | null = null;
   let modal: Mounted | null = null;
   let offGame: (() => void) | null = null;
+  const pauseReasons = new Set<PauseReason>();
+  if (document.visibilityState === 'hidden') pauseReasons.add('hidden');
+
+  const applyPause = (): void => {
+    if (!session) return;
+    if (pauseReasons.size > 0) session.game.pause();
+    else session.game.resume();
+  };
+  const setPaused = (reason: PauseReason, on: boolean): void => {
+    if (on) pauseReasons.add(reason);
+    else pauseReasons.delete(reason);
+    applyPause();
+  };
 
   const closePad = (): void => {
     pad?.destroy();
@@ -108,6 +129,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     const s = createSession(resume);
     if (!s) return;
     session = s;
+    applyPause();
     const token = ++sessionToken;
     const { game, scene } = s;
 
@@ -161,11 +183,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     session = null;
   }
 
-  const onVisibility = (): void => {
-    if (!session) return;
-    if (document.visibilityState === 'hidden') session.game.pause();
-    else session.game.resume();
-  };
+  const onVisibility = (): void => setPaused('hidden', document.visibilityState === 'hidden');
   document.addEventListener('visibilitychange', onVisibility);
 
   const audio = deps.audio;
@@ -178,6 +196,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
   showMenu();
 
   return {
+    setPaused,
     destroy() {
       endSession();
       modal?.destroy();

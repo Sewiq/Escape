@@ -235,6 +235,52 @@ describe('mountApp', () => {
     expect(game.getElapsedMs()).toBe(at + 2000);
   });
 
+  describe('one pause gate for hidden page and landscape', () => {
+    const started = () => {
+      const h = appHarness();
+      const app = mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      return { h, app, game: h.current().game };
+    };
+    const runs = (h: ReturnType<typeof appHarness>, game: { getElapsedMs(): number }): boolean => {
+      const at = game.getElapsedMs();
+      h.clock.t += 1000;
+      return game.getElapsedMs() !== at;
+    };
+
+    it('landscape, then hidden, then visible stays paused while still landscape', () => {
+      const { h, app, game } = started();
+      app.setPaused('landscape', true);
+      expect(runs(h, game)).toBe(false);
+      setVisibility('hidden');
+      setVisibility('visible');
+      expect(runs(h, game)).toBe(false);
+      app.setPaused('landscape', false);
+      expect(runs(h, game)).toBe(true);
+    });
+
+    it('hidden, then landscape and back to portrait while hidden stays paused until visible', () => {
+      const { h, app, game } = started();
+      setVisibility('hidden');
+      app.setPaused('landscape', true);
+      app.setPaused('landscape', false);
+      expect(runs(h, game)).toBe(false);
+      setVisibility('visible');
+      expect(runs(h, game)).toBe(true);
+    });
+
+    it('a session started while a reason is active starts paused', () => {
+      const h = appHarness();
+      const app = mountApp(root, h.deps);
+      app.setPaused('landscape', true);
+      tap(root, '[data-ui="start"]');
+      const { game } = h.current();
+      expect(runs(h, game)).toBe(false);
+      app.setPaused('landscape', false);
+      expect(runs(h, game)).toBe(true);
+    });
+  });
+
   it('unlocks audio on the first pointerdown and wires mute', () => {
     const h = appHarness();
     let muted = false;
