@@ -47,19 +47,19 @@ export const watchmaker: LevelDef = {
     {
       id: 'picture-1', room: 'hall', prefab: 'picture', params: { birds: 3, symbol: 'moon' },
       position: [-2, 1.6, -1.1], rotationY: LEFT,
-      view: { distance: 0.8, height: 1.6 },
+      view: { distance: 0.55, height: 1.6 },
       mechanism: { kind: 'clue' },
     },
     {
       id: 'picture-2', room: 'hall', prefab: 'picture', params: { birds: 5, symbol: 'sun' },
       position: [-2, 1.6, -0.3], rotationY: LEFT,
-      view: { distance: 0.8, height: 1.6 },
+      view: { distance: 0.55, height: 1.6 },
       mechanism: { kind: 'clue' },
     },
     {
       id: 'picture-3', room: 'hall', prefab: 'picture', params: { birds: 2, symbol: 'star' },
       position: [-2, 1.6, 0.5], rotationY: LEFT,
-      view: { distance: 0.8, height: 1.6 },
+      view: { distance: 0.55, height: 1.6 },
       mechanism: { kind: 'clue' },
     },
     {

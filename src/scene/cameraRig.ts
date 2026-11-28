@@ -8,9 +8,12 @@ const DEG = Math.PI / 180;
 const ROOM_LOOK = 70 * DEG; // side walls (doors, the code lock, pictures) need a wide turn in portrait
 const CLOSE_LOOK = 10 * DEG;
 const TRANSITION_MS = 400;
-// Close-ups of things lying on the floor look down at about 60°.
-const FLOOR_PREFABS = new Set(['rug']);
-const FLOOR_PITCH = 60 * DEG;
+// Close-ups of things lying low (the rug on the floor, the blueprint on the desk) look down at
+// them from `view.height`; `lift` raises the aim above the anchor (the blueprint's tilted stand).
+const LOOK_DOWN: Record<string, { pitch: number; lift: number }> = {
+  rug: { pitch: 60 * DEG, lift: 0 },
+  blueprint: { pitch: 42 * DEG, lift: 0.08 },
+};
 
 // Room view: camera at (0, height, distance) looking towards −z, tilted ROOM_PITCH down; yaw turns
 // the gaze. A portrait screen is very tall for its width: the tilt spends that height on the floor
@@ -27,16 +30,17 @@ export function roomPose(room: RoomDef): Pose {
 }
 
 // Close-up: `distance` in front of the node's front, at absolute height `height`, looking at the node
-// at that height; floor-lying nodes are looked at from above. `yaw` swings the camera around the node.
+// at that height; low-lying nodes (LOOK_DOWN) are looked at from above. `yaw` swings the camera around the node.
 export function nodePose(node: NodeDef): Pose {
   const view = node.view ?? { distance: 1, height: 1.2 };
   const rot = node.rotationY ?? 0;
   const yaw = view.yaw ?? 0;
   const [x, y, z] = node.position;
   const front = new THREE.Vector3(Math.sin(rot + yaw), 0, Math.cos(rot + yaw));
-  if (FLOOR_PREFABS.has(node.prefab)) {
-    const target = new THREE.Vector3(x, y, z);
-    const back = (view.height - y) / Math.tan(FLOOR_PITCH);
+  const down = LOOK_DOWN[node.prefab];
+  if (down) {
+    const target = new THREE.Vector3(x, y + down.lift, z);
+    const back = (view.height - target.y) / Math.tan(down.pitch);
     const position = target.clone().addScaledVector(front, back).setY(view.height);
     return { position, target, maxLook: CLOSE_LOOK };
   }

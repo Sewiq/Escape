@@ -1,5 +1,6 @@
 // Scene: one room at a time, camera navigation, touch → node actions, engine events → animations.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Game } from '../app/game';
 import { back as navBack, enterRoom, onTap } from '../app/navigation';
 import type { GameEvent, Id } from '../engine/types';
@@ -27,6 +28,27 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
   const palette = createPalette();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c08);
+  // A generated environment for metals only: brass would otherwise reflect nothing and turn
+  // near-black. Wood, walls and fabric keep the warm evening lighting untouched.
+  let envMap: THREE.Texture | null = null;
+  function buildEnvironment(): void {
+    envMap?.dispose();
+    const pmrem = new THREE.PMREMGenerator(renderer.three);
+    envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
+  function applyEnvironment(root: THREE.Object3D): void {
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m instanceof THREE.MeshStandardMaterial && m.metalness > 0 && m.envMap !== envMap) {
+          m.envMap = envMap;
+          m.needsUpdate = true;
+        }
+      }
+    });
+  }
+  buildEnvironment();
 
   let nav: NavState = enterRoom(game.getState().room);
   let room: BuiltRoom | null = null;
@@ -51,6 +73,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
     room?.dispose();
     const st = game.getState();
     room = buildRoom(level, st.room, palette, st.solved, st.sequence);
+    applyEnvironment(room.group);
     scene.add(room.group);
   }
 
@@ -279,6 +302,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
   const onRestored = (): void => {
     lost = false;
     overlay.style.display = 'none';
+    buildEnvironment();
     rebuild();
     setNav(enterRoom(game.getState().room), false);
   };
@@ -361,6 +385,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
       overlay.remove();
       fps?.remove();
       room?.dispose();
+      envMap?.dispose();
       renderer.dispose();
     },
   };
