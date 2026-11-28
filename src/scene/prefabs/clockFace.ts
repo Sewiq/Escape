@@ -91,9 +91,11 @@ export function clockFace(palette: Palette, radius: number): ClockFace {
 
   const handMat = palette.mat(0x1e1712);
   const hour = new THREE.Group();
+  hour.name = 'hour-hand';
   mesh(handGeometry('hour'), handMat, hour).name = 'hand';
   hour.position.z = 0.03;
   const minute = new THREE.Group();
+  minute.name = 'minute-hand';
   mesh(handGeometry('minute'), handMat, minute).name = 'hand';
   minute.position.z = 0.075;
   group.add(hour, minute);

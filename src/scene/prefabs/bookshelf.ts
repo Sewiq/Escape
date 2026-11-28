@@ -93,6 +93,7 @@ export const bookshelf: Prefab = (node, palette) => {
     const mk = marks[sl.id];
     if (mk) {
       const s = mesh(shapeGeometry(mk), cream, g, 0, CH * 0.6, 0.1265);
+      s.name = 'mark';
       s.scale.set(0.07, 0.07, 1);
     }
     parts[sl.id] = g;
