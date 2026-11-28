@@ -13,6 +13,7 @@ const W = 1.2;
 const D = 0.36;
 const PUSH = 0.055;
 const BOOK_Y = 0.92; // top of the eye-level shelf board
+const GEAR_CLEAR = 0.26; // panel offset at which its left edge (0.26 - 0.18) clears the gear (r 0.075)
 
 type Slot = { kind: 'n'; w: number; h: number; c: number } | { kind: 'c'; id: ColorId };
 
@@ -123,12 +124,15 @@ export const bookshelf: Prefab = (node, palette) => {
   for (const sx of [-0.05, 0.05]) mesh(cyl(0.006, 0.006, 0.18, 5), brass, body, 0.1 + sx, 1.45, -0.03);
   mesh(box(0.14, 0.18, 0.14), palette.mat(palette.woodLight), body, 0.4, 0.575, 0.0);
 
-  // plinth compartment: a sliding panel hides a niche with a gear
+  // plinth compartment: a sliding panel hides a niche with a gear. The gear pokes out past the
+  // closed panel, so it is only shown while the solved animation reveals it and hands it over.
   const niche = new THREE.Group();
   niche.position.set(0, 0.255, 0);
   body.add(niche);
   mesh(box(0.36, 0.3, 0.01), shadow, niche, 0, 0, 0.0);
   const gear = mesh(gearGeometry(0.075, 12, 0.025), brass, niche, 0, 0, 0.04);
+  gear.name = 'hidden-gear';
+  gear.visible = false;
   mesh(box(W - 0.08, 0.36, 0.02), dark, body, 0, 0.255, D / 2 - 0.03);
   const panel = new THREE.Group();
   panel.position.set(0, 0.255, D / 2 + 0.005);
@@ -145,7 +149,7 @@ export const bookshelf: Prefab = (node, palette) => {
   };
   const setOpen = (open: boolean): void => {
     panel.position.x = open ? 0.38 : 0;
-    gear.visible = !open;
+    gear.visible = false; // closed: hidden behind the panel; open: already given to the player
     gear.scale.setScalar(1);
   };
   const pushTo = (id: string | undefined, v: boolean, done: () => void): void => {
@@ -171,7 +175,10 @@ export const bookshelf: Prefab = (node, palette) => {
         for (const id of partIds) pushTo(id, false, fin);
       } else if (e.type === 'solved') {
         pushTo(order[order.length - 1], true, () => {});
-        anim.to(() => panel.position.x, (v) => (panel.position.x = v), 0.38, 450, () => {
+        anim.to(() => panel.position.x, (v) => {
+          panel.position.x = v;
+          if (v >= GEAR_CLEAR) gear.visible = true; // the panel's edge has slid past the gear
+        }, 0.38, 450, () => {
           anim.add(
             220,
             (k) => gear.scale.setScalar(1 - k * 0.9),

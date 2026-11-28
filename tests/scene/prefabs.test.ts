@@ -130,3 +130,55 @@ describe('watchmaker prefabs', () => {
     }
   });
 });
+
+/** True when the object and all its ancestors are visible. */
+function shown(o: THREE.Object3D): boolean {
+  for (let c: THREE.Object3D | null = o; c; c = c.parent) if (!c.visible) return false;
+  return true;
+}
+
+function named(inst: PrefabInstance, name: string): THREE.Object3D[] {
+  const found: THREE.Object3D[] = [];
+  inst.object.traverse((o) => {
+    if (o.name === name) found.push(o);
+  });
+  return found;
+}
+
+function runAnim(inst: PrefabInstance, e: GameEvent, each?: () => void): void {
+  inst.onEvent?.(e, () => {});
+  for (let i = 0; i < 200 && inst.update?.(16); i++) each?.();
+}
+
+describe('bookshelf hidden gear', () => {
+  const n = watchmaker.nodes.find((x) => x.id === 'bookshelf')!;
+  const gearOf = (inst: PrefabInstance): THREE.Object3D => {
+    const g = named(inst, 'hidden-gear');
+    expect(g.length).toBe(1);
+    return g[0]!;
+  };
+
+  it('is not shown while the shelf is unsolved (fresh and after setState(false))', () => {
+    const inst = make(n);
+    expect(shown(gearOf(inst))).toBe(false);
+    inst.setState?.(false);
+    expect(shown(gearOf(inst))).toBe(false);
+  });
+
+  it('is revealed by the solved animation and gone once it is given', () => {
+    const inst = make(n);
+    inst.setState?.(false);
+    let seen = false;
+    runAnim(inst, { type: 'solved', node: 'bookshelf' }, () => {
+      if (shown(gearOf(inst))) seen = true;
+    });
+    expect(seen).toBe(true);
+    expect(shown(gearOf(inst))).toBe(false);
+  });
+
+  it('is not shown when a solved shelf is restored', () => {
+    const inst = make(n);
+    inst.setState?.(true);
+    expect(shown(gearOf(inst))).toBe(false);
+  });
+});
