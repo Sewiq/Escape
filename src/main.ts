@@ -42,7 +42,7 @@ function webglAvailable(): boolean {
 
 const deps: AppDeps = {
   level: watchmaker,
-  hasSave: () => loadSave(storage, watchmaker.id) !== null,
+  hasSave: () => loadSave(storage, watchmaker) !== null,
   createSession(resume) {
     if (!resume) clearSave(storage, watchmaker.id); // "start over" must not leave the old save behind
     const game = createGame(watchmaker, { storage, now: Date.now, resume });

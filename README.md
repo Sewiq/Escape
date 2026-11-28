@@ -37,6 +37,9 @@ Nigdy nie uruchamiaj `playwright install` — Chromium jest już zainstalowany w
    się przejść i nie da się go zablokować.
 4. Teksty widoczne dla gracza tylko w `src/i18n/pl.ts`; w danych poziomu same klucze.
 5. Nowe meble (klocki): plik w `src/scene/prefabs/`, import w `src/scene/prefabs/all.ts`.
+6. Zmiana identyfikatorów w istniejącym domu (pokoje, przedmioty, węzły, części sekwencji) wymaga
+   podbicia `SAVE_VERSION` w `src/app/save.ts`. Zapis niepasujący do poziomu i tak jest odrzucany
+   (menu nie pokaże „Kontynuuj"), ale nowa wersja usuwa stare zapisy jawnie.
 
 ## Architektura
 

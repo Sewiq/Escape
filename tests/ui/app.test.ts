@@ -39,6 +39,34 @@ describe('mountApp', () => {
     expect(q(root, '[data-item="small-key"]')).not.toBeNull();
   });
 
+  it('falls back to a fresh session when resuming the save throws', () => {
+    const h = appHarness({ saved: true });
+    const create = h.deps.createSession;
+    h.deps.createSession = (resume) => {
+      if (resume) throw new Error('unknown room attic');
+      return create(resume);
+    };
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="continue"]');
+    expect(h.sessions.map((s) => s.resume)).toEqual([false]);
+    expect(q(root, '[data-ui="menu"]')).toBeNull();
+    expect(q(root, '[data-ui="hud"]')).not.toBeNull();
+    expect(h.current().game.getState().inventory).toEqual([]);
+  });
+
+  it('does not retry after a no-webgl failure (the coordinator shows its own message)', () => {
+    const h = appHarness({ saved: true });
+    const calls: boolean[] = [];
+    h.deps.createSession = (resume) => {
+      calls.push(resume);
+      throw new Error('no-webgl');
+    };
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="continue"]');
+    expect(calls).toEqual([true]);
+    expect(q(root, '[data-ui="hud"]')).toBeNull();
+  });
+
   it('starting mounts HUD, inventory and opens pads for code/dial nodes', () => {
     const h = appHarness();
     mountApp(root, h.deps);

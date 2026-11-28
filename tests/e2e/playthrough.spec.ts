@@ -240,6 +240,30 @@ test('reload offers Continue and restores inventory and room', async ({ page }) 
   expect(await rectOf(page, 'bookshelf')).not.toBeNull();
 });
 
+test('a save that does not fit the level is dropped and the game is still playable', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('planted')) return;
+    sessionStorage.setItem('planted', '1');
+    localStorage.setItem('escape.save.watchmaker', JSON.stringify({
+      version: 1,
+      elapsedMs: 5000,
+      state: {
+        levelId: 'watchmaker', room: 'attic', inventory: [], selected: null, solved: [],
+        sequence: {}, hintLevel: {}, hintsUsed: 0, escaped: false,
+      },
+    }));
+  });
+  await page.goto('/?debug');
+  await expect(ui(page, 'continue')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Zacznij grę' }).tap();
+  await expect(ui(page, 'hud')).toBeVisible();
+  await waitIdle(page);
+  expect(await room(page)).toBe('hall');
+  await tapNode(page, 'coat');
+  await tapNode(page, 'coat');
+  await expect(item(page, 'small-key')).toBeVisible();
+});
+
 test('every visible button in every overlay state is at least 44x44 px', async ({ page }) => {
   const small: string[] = [];
   const check = async (state: string) => {

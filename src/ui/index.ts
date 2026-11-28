@@ -18,7 +18,10 @@ export type { AudioLike, Mounted } from './types';
 export interface AppDeps {
   level: LevelDef;
   hasSave(): boolean;
-  /** Creates game + scene (the coordinator supplies it). */
+  /**
+   * Creates game + scene (the coordinator supplies it). With resume = false it starts over and
+   * drops the old save. Throws Error('no-webgl') after showing its own message when there is no WebGL.
+   */
   createSession(resume: boolean): { game: Game; scene: SceneController };
   audio?: AudioLike;
   /** Real item icons; falls back to item names. */
@@ -89,8 +92,21 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     }
   }
 
+  /** Resuming a save that cannot be shown (any error but no-webgl) starts over instead of a blank screen. */
+  function createSession(resume: boolean): { game: Game; scene: SceneController } | null {
+    try {
+      return deps.createSession(resume);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'no-webgl') return null;
+      if (!resume) throw err;
+      console.warn('could not resume the saved game, starting over', err);
+      return deps.createSession(false);
+    }
+  }
+
   function startSession(resume: boolean): void {
-    const s = deps.createSession(resume);
+    const s = createSession(resume);
+    if (!s) return;
     session = s;
     const token = ++sessionToken;
     const { game, scene } = s;
