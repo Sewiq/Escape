@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import type { Prefab } from '../api';
+import { registerPrefab } from './index';
+import { shapeGeometry } from './shapes';
+import { Animator, box, cyl, geo, mesh, shake, texMat } from './shared';
+
+// Framed landscape, hung with its centre on the wall at the anchor. Frame 0.56 × 0.5 m.
+// params.birds: number of bird silhouettes in the sky (large, dark, well apart, countable).
+// params.symbol: moon | sun | star, shown as a brass emblem on a plaque on the bottom rail —
+// the very same geometry as above the code lock's wheels.
+
+const PW = 0.46; // painting width
+const PH = 0.34; // painting height
+
+function birdGeometry(): THREE.BufferGeometry {
+  return geo('bird', () => {
+    const pts: [number, number][] = [
+      [-0.5, 0.22], [-0.32, 0.3], [-0.12, 0.1], [0, 0.02], [0.12, 0.1], [0.32, 0.3], [0.5, 0.22],
+      [0.3, 0.17], [0.08, -0.07], [0, -0.14], [-0.08, -0.07], [-0.3, 0.17],
+    ];
+    return new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))));
+  });
+}
+
+// Normalised sky positions (x, y in -0.5..0.5 of the painting), spread out so that birds never touch.
+const SPOTS: [number, number][] = [
+  [-0.3, 0.3], [0.05, 0.36], [0.32, 0.24], [-0.08, 0.14], [0.22, 0.02], [-0.36, 0.06], [0.38, 0.38],
+];
+const ORDER: Record<number, number[]> = {
+  1: [1],
+  2: [0, 4],
+  3: [0, 2, 3],
+  4: [0, 1, 2, 5],
+  5: [0, 1, 2, 3, 4],
+  6: [0, 1, 2, 3, 4, 5],
+  7: [0, 1, 2, 3, 4, 5, 6],
+};
+
+const HILLS: Record<string, [number, number, number]> = {
+  moon: [0.62, 0.7, 0.58],
+  sun: [0.7, 0.6, 0.66],
+  star: [0.6, 0.66, 0.72],
+};
+
+export const picture: Prefab = (node, palette) => {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const birds = Math.max(0, Math.min(7, Math.round(Number(node.params?.birds ?? 0))));
+  const symbol = String(node.params?.symbol ?? 'moon');
+  const hills = HILLS[symbol] ?? HILLS.moon!;
+
+  const dark = palette.mat(palette.woodDark);
+  const brass = palette.mat(palette.brass, { metallic: true });
+
+  // frame: four rails, the bottom one wider to carry the plaque
+  mesh(box(0.56, 0.05, 0.04), dark, body, 0, PH / 2 + 0.025, 0.02);
+  mesh(box(0.56, 0.11, 0.04), dark, body, 0, -PH / 2 - 0.055, 0.02);
+  mesh(box(0.05, PH, 0.04), dark, body, -PW / 2 - 0.025, 0, 0.02);
+  mesh(box(0.05, PH, 0.04), dark, body, PW / 2 + 0.025, 0, 0.02);
+  // gilded inner lip
+  mesh(box(PW + 0.02, 0.012, 0.045), brass, body, 0, PH / 2 + 0.002, 0.02);
+  mesh(box(PW + 0.02, 0.012, 0.045), brass, body, 0, -PH / 2 - 0.002, 0.02);
+
+  // canvas
+  const paint = texMat(`painting:${symbol}`, palette, 0xe9c48f, 512, 380, (c, w, h) => {
+    const sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#f6dcae');
+    sky.addColorStop(0.65, '#efc58e');
+    sky.addColorStop(1, '#e2a873');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, h);
+    const band = (y0: number, col: string, amp: number, ph: number): void => {
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(0, h);
+      for (let x = 0; x <= w; x += 8) c.lineTo(x, h * y0 + Math.sin(x / w * Math.PI * 2 + ph) * amp * h);
+      c.lineTo(w, h);
+      c.closePath();
+      c.fill();
+    };
+    band(hills[0], '#b98a5c', 0.05, 1);
+    band(hills[1], '#8e6a45', 0.04, 3);
+    band(hills[2] + 0.18, '#6c5034', 0.03, 5);
+  }, { glow: 0.3 });
+  mesh(paintGeometry(), paint, body, 0, 0, 0.006);
+
+  // birds
+  const birdMat = palette.mat(0x24180f);
+  for (const i of ORDER[birds] ?? []) {
+    const [nx, ny] = SPOTS[i]!;
+    const b = mesh(birdGeometry(), birdMat, body, nx * PW, ny * PH, 0.012);
+    const s = 0.075 + ((i * 37) % 3) * 0.006;
+    b.scale.set(s, s, 1);
+    b.rotation.z = ((i % 3) - 1) * 0.12;
+  }
+
+  // plaque with the symbol
+  mesh(box(0.13, 0.085, 0.01), palette.mat(palette.shadow), body, 0, -PH / 2 - 0.055, 0.045);
+  const sym = mesh(shapeGeometry(symbol), brass, body, 0, -PH / 2 - 0.055, 0.051);
+  sym.scale.set(0.07, 0.07, 1);
+  // hanging wire hint: small nail head above
+  mesh(cyl(0.008, 0.008, 0.01, 6), brass, body, 0, PH / 2 + 0.09, 0.005).rotation.x = Math.PI / 2;
+
+  const anim = new Animator();
+  return {
+    object: root,
+    setState: () => {},
+    onEvent(e, done) {
+      if (e.type === 'rejected') shake(anim, body, done, 0.006);
+      else done();
+    },
+    update: (dt) => anim.update(dt),
+  };
+};
+
+function paintGeometry(): THREE.BufferGeometry {
+  return geo('painting-plane', () => new THREE.PlaneGeometry(PW, PH));
+}
+
+registerPrefab('picture', picture);
