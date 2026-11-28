@@ -7,6 +7,7 @@ import type { GameEvent, Id } from '../engine/types';
 import { t } from '../i18n';
 import type { NavState, PrefabInstance, SceneController, ScreenRect } from './api';
 import { CameraRig, nodePose, roomPose, type Pose } from './cameraRig';
+import { onArtLoaded } from './art';
 import { createPalette } from './palette';
 import { pick, type PickCandidate } from './picking';
 import { createRenderer } from './renderer';
@@ -319,6 +320,9 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
   observer?.observe(canvas);
 
+  // ── generated artwork: a texture that finishes loading needs one more frame ──
+  const offArt = onArtLoaded(() => requestRender());
+
   // ── ?fps counter ──
   const fps = new URLSearchParams(location.search).has('fps') ? fpsCounter() : null;
 
@@ -378,6 +382,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
       unsubscribe();
+      offArt();
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

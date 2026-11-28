@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import type { Prefab } from '../api';
+import type { NodeDef } from '../../engine/types';
+import { LEVELS } from '../../levels';
+import type { Palette, Prefab } from '../api';
+import { artEpoch, artManifest, withArtTexture, type ArtManifest } from '../art';
 import { registerPrefab } from './index';
 import { shapeGeometry } from './shapes';
 import { Animator, box, cyl, geo, mesh, shake, texMat } from './shared';
@@ -8,6 +11,10 @@ import { Animator, box, cyl, geo, mesh, shake, texMat } from './shared';
 // params.birds: number of bird silhouettes in the sky (large, dark, well apart, countable).
 // params.symbol: moon | sun | star, shown as a brass emblem on a plaque on the bottom rail —
 // the very same geometry as above the code lock's wheels.
+// The canvas is a generated painting (art/painting-<birds>.png) only when one exists for EVERY bird
+// count used by the level's pictures, so the pictures never mix two styles; otherwise all of them
+// are drawn in code. Either way params.birds stays the truth: root.userData.birds carries it, and one
+// object named 'bird' stands for each bird (a mesh when drawn, a bare marker on a generated image).
 
 const PW = 0.46; // painting width
 const PH = 0.34; // painting height
@@ -42,12 +49,52 @@ const HILLS: Record<string, [number, number, number]> = {
   star: [0.6, 0.66, 0.72],
 };
 
+const birdsOf = (node: NodeDef): number => Math.max(0, Math.min(7, Math.round(Number(node.params?.birds ?? 0))));
+
+/**
+ * URL of the generated painting for this picture, or null when the code-drawn one is used: null
+ * unless the manifest has a painting for every distinct bird count among the pictures of the
+ * node's level (all or nothing).
+ */
+export function generatedPainting(node: NodeDef, manifest: ArtManifest = artManifest()): string | null {
+  const level = LEVELS.find((l) => l.nodes.some((n) => n.id === node.id));
+  const pictures = level ? level.nodes.filter((n) => n.prefab === 'picture') : [node];
+  const counts = new Set(pictures.map(birdsOf));
+  for (const c of counts) if (!manifest.paintings[c]) return null;
+  return manifest.paintings[birdsOf(node)] ?? null;
+}
+
+const imageMats = new Map<string, THREE.MeshStandardMaterial>();
+
+// The generated painting with the same evening glow as the drawn canvas; plain sand until it loads.
+function imageMat(url: string): THREE.Material {
+  const key = `${url}|${artEpoch()}`;
+  let m = imageMats.get(key);
+  if (!m) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xe9c48f, roughness: 0.9, metalness: 0, flatShading: true });
+    mat.userData.art = url;
+    imageMats.set(key, mat);
+    withArtTexture(url, (tex) => {
+      mat.map = tex;
+      mat.color.setHex(0xffffff);
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveMap = tex;
+      mat.emissiveIntensity = 0.3;
+      mat.needsUpdate = true;
+    });
+    m = mat;
+  }
+  return m;
+}
+
 export const picture: Prefab = (node, palette) => {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
 
-  const birds = Math.max(0, Math.min(7, Math.round(Number(node.params?.birds ?? 0))));
+  const birds = birdsOf(node);
+  root.userData.birds = birds;
+  const generated = generatedPainting(node);
   const symbol = String(node.params?.symbol ?? 'moon');
   const hills = HILLS[symbol] ?? HILLS.moon!;
 
@@ -63,7 +110,43 @@ export const picture: Prefab = (node, palette) => {
   mesh(box(PW + 0.02, 0.012, 0.045), brass, body, 0, PH / 2 + 0.002, 0.02);
   mesh(box(PW + 0.02, 0.012, 0.045), brass, body, 0, -PH / 2 - 0.002, 0.02);
 
-  // canvas
+  // canvas and birds
+  if (generated) {
+    mesh(paintGeometry(), imageMat(generated), body, 0, 0, 0.006);
+    for (const i of ORDER[birds] ?? []) {
+      const marker = new THREE.Object3D(); // the bird itself is painted on the image
+      marker.name = 'bird';
+      marker.position.set(SPOTS[i]![0] * PW, SPOTS[i]![1] * PH, 0.012);
+      body.add(marker);
+    }
+  } else {
+    drawnCanvas(body, palette, symbol, hills, birds);
+  }
+
+  // plaque with the symbol
+  mesh(box(0.13, 0.085, 0.01), palette.mat(palette.shadow), body, 0, -PH / 2 - 0.055, 0.045);
+  const sym = mesh(shapeGeometry(symbol), brass, body, 0, -PH / 2 - 0.055, 0.051);
+  sym.name = 'symbol';
+  sym.scale.set(0.07, 0.07, 1);
+  // hanging wire hint: small nail head above
+  mesh(cyl(0.008, 0.008, 0.01, 6), brass, body, 0, PH / 2 + 0.09, 0.005).rotation.x = Math.PI / 2;
+
+  const anim = new Animator();
+  return {
+    object: root,
+    setState: () => {},
+    onEvent(e, done) {
+      if (e.type === 'rejected') shake(anim, body, done, 0.006);
+      else done();
+    },
+    update: (dt) => anim.update(dt),
+  };
+};
+
+// The code-drawn landscape with bird meshes, used whenever the generated set is incomplete.
+function drawnCanvas(
+  body: THREE.Group, palette: Palette, symbol: string, hills: [number, number, number], birds: number,
+): void {
   const paint = texMat(`painting:${symbol}`, palette, 0xe9c48f, 512, 380, (c, w, h) => {
     const sky = c.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#f6dcae');
@@ -86,7 +169,6 @@ export const picture: Prefab = (node, palette) => {
   }, { glow: 0.3 });
   mesh(paintGeometry(), paint, body, 0, 0, 0.006);
 
-  // birds
   const birdMat = palette.mat(0x24180f);
   for (const i of ORDER[birds] ?? []) {
     const [nx, ny] = SPOTS[i]!;
@@ -96,26 +178,7 @@ export const picture: Prefab = (node, palette) => {
     b.scale.set(s, s, 1);
     b.rotation.z = ((i % 3) - 1) * 0.12;
   }
-
-  // plaque with the symbol
-  mesh(box(0.13, 0.085, 0.01), palette.mat(palette.shadow), body, 0, -PH / 2 - 0.055, 0.045);
-  const sym = mesh(shapeGeometry(symbol), brass, body, 0, -PH / 2 - 0.055, 0.051);
-  sym.name = 'symbol';
-  sym.scale.set(0.07, 0.07, 1);
-  // hanging wire hint: small nail head above
-  mesh(cyl(0.008, 0.008, 0.01, 6), brass, body, 0, PH / 2 + 0.09, 0.005).rotation.x = Math.PI / 2;
-
-  const anim = new Animator();
-  return {
-    object: root,
-    setState: () => {},
-    onEvent(e, done) {
-      if (e.type === 'rejected') shake(anim, body, done, 0.006);
-      else done();
-    },
-    update: (dt) => anim.update(dt),
-  };
-};
+}
 
 function paintGeometry(): THREE.BufferGeometry {
   return geo('painting-plane', () => new THREE.PlaneGeometry(PW, PH));

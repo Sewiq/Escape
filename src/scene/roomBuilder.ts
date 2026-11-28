@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Id, LevelDef, NodeDef } from '../engine/types';
 import type { Palette, PrefabInstance } from './api';
+import { artEpoch, artManifest, withArtTexture } from './art';
 import { getPrefab } from './prefabs';
 import { placeholder } from './prefabs/placeholder';
 
@@ -39,27 +40,88 @@ export function hostOf(level: LevelDef, id: Id): Id {
   return id;
 }
 
+// Generated textures on the room shell: metres covered by one repeat of the image. The floor image
+// holds ten rows of planks, so 1.35 m gives planks 13.5 cm wide; they run across the view (calmer
+// than lines converging on the door, and parallel to the furniture's bases).
+export const SURFACE_TILE = { floor: 1.35, wall: 1.4 } as const;
+// Multiplies the texture colour (in linear light) so that the generated planks average out to the
+// flat floor colour: same brightness under the evening light, slightly less orange, furniture still
+// stands out. Measured: the floor area of the hall renders to the same mean colour either way.
+const SURFACE_TINT = { floor: 0xe3f0ff, wall: 0xffffff } as const;
+
+const surfaceMats = new Map<string, THREE.MeshStandardMaterial>();
+
+/**
+ * Material of a shell surface: the generated texture when the manifest has one (the flat colour
+ * shows until it has loaded), otherwise the palette's flat colour.
+ */
+function surfaceMat(kind: keyof typeof SURFACE_TILE, color: number, palette: Palette): THREE.Material {
+  const url = artManifest().textures[kind];
+  if (!url) return palette.mat(color);
+  const key = `${kind}|${url}|${color}|${artEpoch()}`;
+  let m = surfaceMats.get(key);
+  if (!m) {
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+    mat.userData.art = url;
+    surfaceMats.set(key, mat);
+    withArtTexture(
+      url,
+      (tex) => {
+        mat.map = tex;
+        mat.color.setHex(SURFACE_TINT[kind]);
+        mat.needsUpdate = true;
+      },
+      (tex) => {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+      },
+    );
+    m = mat;
+  }
+  return m;
+}
+
+/**
+ * A plane whose UVs repeat once per `tile` metres, so the texture keeps its real-world scale.
+ * `turn` rotates the image a quarter turn (floor planks then run away from the viewer).
+ */
+function tiledPlane(pw: number, ph: number, tile: number, turn = false): THREE.PlaneGeometry {
+  const g = new THREE.PlaneGeometry(pw, ph);
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    const u = (uv.getX(i) * pw) / tile;
+    const v = (uv.getY(i) * ph) / tile;
+    if (turn) uv.setXY(i, v, u);
+    else uv.setXY(i, u, v);
+  }
+  uv.needsUpdate = true;
+  return g;
+}
+
 function shell(size: [number, number, number], palette: Palette): THREE.Group {
   const [w, h, d] = size;
   const g = new THREE.Group();
   const plane = (pw: number, ph: number, color: number): THREE.Mesh =>
     new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), palette.mat(color));
+  const wall = (pw: number, ph: number): THREE.Mesh =>
+    new THREE.Mesh(tiledPlane(pw, ph, SURFACE_TILE.wall), surfaceMat('wall', palette.wall, palette));
 
-  const floor = plane(w, d, palette.floor);
+  const floor = new THREE.Mesh(tiledPlane(w, d, SURFACE_TILE.floor), surfaceMat('floor', palette.floor, palette));
+  floor.userData.surface = 'floor';
   floor.rotation.x = -Math.PI / 2;
   const ceiling = plane(w, d, palette.ceiling);
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.y = h;
-  const backWall = plane(w, h, palette.wall);
+  const backWall = wall(w, h);
   backWall.position.set(0, h / 2, -d / 2);
-  const left = plane(d, h, palette.wall);
+  const left = wall(d, h);
   left.rotation.y = Math.PI / 2;
   left.position.set(-w / 2, h / 2, 0);
-  const right = plane(d, h, palette.wall);
+  const right = wall(d, h);
   right.rotation.y = -Math.PI / 2;
   right.position.set(w / 2, h / 2, 0);
   // Behind the player: nothing on it, but the wide look-around range sweeps across it.
-  const front = plane(w, h, palette.wall);
+  const front = wall(w, h);
   front.rotation.y = Math.PI;
   front.position.set(0, h / 2, d / 2);
   for (const m of [floor, ceiling, backWall, left, right, front]) m.name = 'shell';
