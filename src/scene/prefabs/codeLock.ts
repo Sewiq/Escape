@@ -62,8 +62,7 @@ export const codeLock: Prefab = (node, palette) => {
   mesh(cyl(0.028, 0.028, 0.01, 12), dark, body, 0, -0.095, 0.034).rotation.x = Math.PI / 2;
   mesh(box(0.2, 0.03, 0.012), shadow, body, 0.05, -0.15, 0.036);
   const bolt = mesh(box(0.15, 0.022, 0.02), iron, body, 0.11, -0.15, 0.042);
-  const knob = mesh(sphere(0.014, 8, 6), brass, bolt, -0.05, 0, 0.016);
-  void knob;
+  mesh(sphere(0.014, 8, 6), brass, bolt, -0.05, 0, 0.016);
 
   const anim = new Animator();
   const setOpen = (open: boolean): void => {

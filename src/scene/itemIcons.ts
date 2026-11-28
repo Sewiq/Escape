@@ -11,16 +11,18 @@ const IRON_LIGHT = '#9a9aa4';
 const ICONS: Record<string, string> = {
   // small, plain brass key: round bow, short shank, two teeth
   'key-small': `
-    <g transform="rotate(-40 24 24)" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round">
+    <g transform="rotate(-40 24 24) translate(24 24) scale(1.2) translate(-24 -24)" stroke="${OUTLINE}" stroke-width="2.3" stroke-linejoin="round">
       <circle cx="14" cy="24" r="7.5" fill="${BRASS}"/>
       <circle cx="14" cy="24" r="2.8" fill="#fff8e6"/>
       <path d="M21 21.5 H38 V26.5 H36 V31 H32 V26.5 H29.5 V30 H26 V26.5 H21 Z" fill="${BRASS}"/>
     </g>`,
-  // clock minute hand: long, slim, arrow tip, brass pivot
+  // clock minute hand on a hinted dial: long shaft, arrow tip, brass pivot
   'clock-hand': `
-    <g transform="rotate(45 24 24)" stroke="${OUTLINE}" stroke-width="2" stroke-linejoin="round">
-      <path d="M22 40 L22.5 12 L18 12 L24 3 L30 12 L25.5 12 L26 40 Z" fill="#2b2420"/>
-      <circle cx="24" cy="36" r="4.5" fill="${BRASS}"/>
+    <circle cx="24" cy="24" r="20" fill="none" stroke="${OUTLINE}" stroke-width="2" stroke-dasharray="2 4.3" opacity="0.55"/>
+    <g transform="rotate(45 24 24)" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M20.5 41 L21.5 14 L15.5 14 L24 2.5 L32.5 14 L26.5 14 L27.5 41 Z" fill="#2b2420"/>
+      <circle cx="24" cy="35" r="5.5" fill="${BRASS}"/>
+      <circle cx="24" cy="35" r="1.8" fill="${OUTLINE}"/>
     </g>`,
   // brass gear with ten teeth and a hole
   gear: `<path d="${gearPath(24, 24, 20, 15.5, 10)}" fill="${BRASS}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>

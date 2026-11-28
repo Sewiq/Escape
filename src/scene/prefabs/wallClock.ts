@@ -28,8 +28,7 @@ export const wallClock: Prefab = (node, palette) => {
   // round case
   const disc = mesh(cyl(0.23, 0.23, 0.07, 28), wood, body, 0, FACE_Y, 0.035);
   disc.rotation.x = Math.PI / 2;
-  const ring = mesh(torus(0.2, 0.018, 6, 32), brass, body, 0, FACE_Y, 0.075);
-  void ring;
+  mesh(torus(0.2, 0.018, 6, 32), brass, body, 0, FACE_Y, 0.075);
   const face = clockFace(palette, 0.185);
   face.group.position.set(0, FACE_Y, 0.073);
   body.add(face.group);
@@ -46,8 +45,7 @@ export const wallClock: Prefab = (node, palette) => {
   key.position.set(0, CY + 0.01, 0.13);
   key.scale.z = 0.6;
   body.add(key);
-  const bow = mesh(torus(0.025, 0.008, 4, 12), iron, key, 0, 0.05, 0);
-  void bow;
+  mesh(torus(0.025, 0.008, 4, 12), iron, key, 0, 0.05, 0);
   mesh(box(0.012, 0.08, 0.01), iron, key, 0, -0.005, 0);
   mesh(box(0.03, 0.012, 0.01), iron, key, 0.012, -0.04, 0);
   const flap = new THREE.Group();
