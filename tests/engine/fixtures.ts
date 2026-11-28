@@ -51,3 +51,12 @@ export const tinyLevel: LevelDef = {
   hints: [],
   solution: [],
 };
+
+export const tinyLevelWithPebble: LevelDef = {
+  ...tinyLevel,
+  items: [...tinyLevel.items, { id: 'pebble', name: 'item.pebble', icon: 'pebble' }],
+  nodes: [
+    ...tinyLevel.nodes,
+    { id: 'floor', room: 'b', prefab: 'floor', position: [1, 0, 0], mechanism: { kind: 'take', item: 'pebble' } },
+  ],
+};
