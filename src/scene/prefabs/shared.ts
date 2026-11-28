@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { artEpoch, withArtTexture } from '../art';
 import type { Palette } from '../api';
 import type { Id, NodeDef } from '../../engine/types';
 import { LEVELS } from '../../levels';
@@ -185,6 +186,49 @@ export function texMat(
 }
 
 export const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+
+export type ArtDraw = (c: CanvasRenderingContext2D, w: number, h: number, img: CanvasImageSource) => void;
+
+const artMats = new Map<string, THREE.Material>();
+
+/**
+ * `drawn` (a code-drawn canvas material) until the generated image `url` has loaded; then a copy
+ * whose canvas is redrawn by `draw` on top of that image, so letters, numbers and clue marks stay
+ * code-drawn over generated artwork. Without `url`, a canvas or a usable image it stays `drawn`.
+ */
+export function artTexMat(
+  key: string, drawn: THREE.Material, url: string | undefined, w: number, h: number, draw: ArtDraw,
+): THREE.Material {
+  if (!url) return drawn;
+  const k = `${key}|${url}|${artEpoch()}`;
+  const cached = artMats.get(k);
+  if (cached) return cached;
+  const mat = drawn.clone() as THREE.MeshStandardMaterial;
+  mat.userData.art = url;
+  artMats.set(k, mat);
+  withArtTexture(url, (tex) => {
+    const img = tex.image as CanvasImageSource | undefined;
+    if (!img || !hasCanvas()) return;
+    try {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      draw(ctx, w, h, img);
+      const out = new THREE.CanvasTexture(c);
+      out.colorSpace = THREE.SRGBColorSpace;
+      out.anisotropy = 4;
+      mat.map = out;
+      if (mat.emissiveMap) mat.emissiveMap = out;
+      mat.userData.artApplied = true;
+      mat.needsUpdate = true;
+    } catch {
+      // an image the canvas cannot draw keeps the code-drawn version
+    }
+  });
+  return mat;
+}
 
 // ── Animation ────────────────────────────────────────────────────────────────
 

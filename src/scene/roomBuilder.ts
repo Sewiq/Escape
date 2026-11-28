@@ -41,13 +41,15 @@ export function hostOf(level: LevelDef, id: Id): Id {
 }
 
 // Generated textures on the room shell: metres covered by one repeat of the image. The floor image
-// holds ten rows of planks, so 1.35 m gives planks 13.5 cm wide; they run across the view (calmer
-// than lines converging on the door, and parallel to the furniture's bases).
-export const SURFACE_TILE = { floor: 1.35, wall: 1.4 } as const;
+// holds ten planks, so 1.35 m gives planks 13.5 cm wide; they run from the viewer towards the far
+// wall. The panelling image holds ten boards (11 cm each).
+export const SURFACE_TILE = { floor: 1.35, wall: 1.4, wood: 1.1 } as const;
 // Multiplies the texture colour (in linear light) so that the generated planks average out to the
 // flat floor colour: same brightness under the evening light, slightly less orange, furniture still
 // stands out. Measured: the floor area of the hall renders to the same mean colour either way.
-const SURFACE_TINT = { floor: 0xe3f0ff, wall: 0xffffff } as const;
+const SURFACE_TINT = { floor: 0xe3f0ff, wall: 0xffffff, wood: 0xffffff } as const;
+// Dark wood panelling along the foot of every wall, built only when its generated texture exists.
+export const WAINSCOT_HEIGHT = 0.8;
 
 const surfaceMats = new Map<string, THREE.MeshStandardMaterial>();
 
@@ -126,6 +128,23 @@ function shell(size: [number, number, number], palette: Palette): THREE.Group {
   front.position.set(0, h / 2, d / 2);
   for (const m of [floor, ceiling, backWall, left, right, front]) m.name = 'shell';
   g.add(floor, ceiling, backWall, left, right, front);
+
+  if (artManifest().textures.wood) {
+    const rail = palette.mat(palette.woodDark);
+    for (const w0 of [backWall, left, right, front]) {
+      const span = (w0.geometry as THREE.PlaneGeometry).parameters.width;
+      const panel = new THREE.Mesh(
+        tiledPlane(span, WAINSCOT_HEIGHT, SURFACE_TILE.wood), surfaceMat('wood', palette.woodDark, palette),
+      );
+      panel.position.set(0, WAINSCOT_HEIGHT / 2 - h / 2, 0.008);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(span, 0.04, 0.02), rail);
+      cap.position.set(0, WAINSCOT_HEIGHT - h / 2, 0.012);
+      panel.name = 'shell';
+      cap.name = 'shell';
+      panel.userData.surface = 'wainscot';
+      w0.add(panel, cap);
+    }
+  }
 
   const hemi = new THREE.HemisphereLight(0xfff1dc, palette.shadow, 1.5);
   const lamp = new THREE.PointLight(palette.lampGlow, 2.5, 0, 1);

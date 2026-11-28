@@ -61,18 +61,16 @@ Oczekiwane nazwy plików w `art/batch2/` (dokładnie takie):
 
 | Plik | Co to jest | Stan |
 | --- | --- | --- |
-| `item-key-small.png`, `item-clock-hand.png`, `item-gear.png`, `item-key-iron.png` | ikony przedmiotów (1024², jeden przedmiot na jednolitym kremowym tle) | są, używane w ekwipunku |
-| `item-key-brass.png` | ikona mosiężnego klucza | **brak** — na razie rysunek SVG |
-| `painting-3.png`, `painting-5.png` | pejzaże 1200 × 896 z 3 i 5 ptakami | są, ale czekają na `painting-2.png` |
-| `painting-2.png` | pejzaż z 2 ptakami | **brak** |
+| `item-key-small.png`, `item-clock-hand.png`, `item-gear.png`, `item-key-iron.png`, `item-key-brass.png` | ikony przedmiotów (1024², jeden przedmiot na jednolitym kremowym tle) | są, używane w ekwipunku |
+| `painting-2.png`, `painting-3.png`, `painting-5.png` | pejzaże 1200 × 896 z 2, 3 i 5 ptakami, bez słońca i księżyca | są, wiszą w przedpokoju |
 | `tex-floor.png` | deski podłogi (1024², kafelkowana) | jest, używana na podłodze |
-| `tex-wall.png` | tekstura ściany | obecna jest odrzucona (zła jakość); **czeka na lepszą** |
-| `tex-wood.png` | tekstura drewna | **brak** (po dodaniu trafi do manifestu; meble jej jeszcze nie używają) |
-| `clock-face.png` | tarcza zegara bez wskazówek | **brak** (j.w., zegary jej jeszcze nie używają) |
-| `blueprint-paper.png` | papier planu maszyny | **brak** (j.w., plan jeszcze jej nie używa) |
+| `tex-wall.png` | tapeta w drobne prążki | jest, używana na ścianach |
+| `tex-wood.png` | ciemna boazeria | jest, pas 80 cm u dołu ścian (boazeria powstaje tylko wtedy, gdy ten plik istnieje) |
+| `clock-face.png` | tarcza zegara bez wskazówek i cyfr | jest, tło tarcz obu zegarów; cyfry 12/3/6/9 i wskazówki dorysowuje kod |
+| `blueprint-paper.png` | pusty papier planu maszyny | jest, tło planu; rysunek maszyny, litery i numery dorysowuje kod |
 
-Po dorzuceniu brakującego pliku pod tą nazwą wystarczy `npm run art` (i commit `public/art/` oraz
-`src/art-manifest.ts`). Ikony przedmiotów, podłoga i ściany od razu biorą nową grafikę.
+Po podmianie pliku pod tą nazwą wystarczy `npm run art` (i commit `public/art/` oraz
+`src/art-manifest.ts`). Gra od razu bierze nową grafikę; gdy pliku nie ma, rysuje wersję z kodu.
 
 Obrazy na ścianie przedpokoju działają na zasadzie **wszystko albo nic**: gra pokazuje wygenerowane
 pejzaże tylko wtedy, gdy jest pejzaż dla każdej liczby ptaków użytej na obrazach domu (dziś 2, 3 i

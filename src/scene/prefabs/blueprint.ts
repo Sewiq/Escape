@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Prefab } from '../api';
 import { registerPrefab } from './index';
-import { Animator, box, hex, mesh, texMat } from './shared';
+import { artManifest } from '../art';
+import { Animator, artTexMat, box, hex, mesh, texMat } from './shared';
 
 // Machine drawing pinned to a small tilted drafting board standing on the desk (anchor = desk top).
 // It shows the workshop machine from the front with three levers lettered A, B, C (left to right,
@@ -11,23 +12,31 @@ const BW = 0.5; // board
 const BH = 0.38;
 const TILT = 0.95; // radians from horizontal
 
-export function drawBlueprint(c: CanvasRenderingContext2D, w: number, h: number, order: string[], ink: string, paper: string): void {
+/** `sheet`: a generated image of the empty paper, used instead of the flat paper and its grid. */
+export function drawBlueprint(
+  c: CanvasRenderingContext2D, w: number, h: number, order: string[], ink: string, paper: string,
+  sheet?: CanvasImageSource,
+): void {
   c.fillStyle = paper;
   c.fillRect(0, 0, w, h);
-  // faint grid
-  c.strokeStyle = 'rgba(28,42,82,0.12)';
-  c.lineWidth = 2;
-  for (let x = 0; x < w; x += 32) {
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.lineTo(x, h);
-    c.stroke();
-  }
-  for (let y = 0; y < h; y += 32) {
-    c.beginPath();
-    c.moveTo(0, y);
-    c.lineTo(w, y);
-    c.stroke();
+  if (sheet) {
+    c.drawImage(sheet, 0, 0, w, h);
+  } else {
+    // faint grid
+    c.strokeStyle = 'rgba(28,42,82,0.12)';
+    c.lineWidth = 2;
+    for (let x = 0; x < w; x += 32) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
+    }
+    for (let y = 0; y < h; y += 32) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(w, y);
+      c.stroke();
+    }
   }
   c.strokeStyle = ink;
   c.fillStyle = ink;
@@ -114,9 +123,13 @@ export const blueprint: Prefab = (node, palette) => {
   root.add(board);
   mesh(box(BW, BH, 0.02), wood, board, 0, BH / 2, -0.01);
   mesh(box(BW, 0.025, 0.04), dark, board, 0, 0.0125, 0.01); // ledge
-  const paper = texMat(`blueprint:${order.join('')}`, palette, palette.paper, 768, 560, (c, w, h) => {
+  const drawnPaper = texMat(`blueprint:${order.join('')}`, palette, palette.paper, 768, 560, (c, w, h) => {
     drawBlueprint(c, w, h, order, hex(palette.night), hex(palette.paper));
   }, { glow: 0.35 });
+  const paper = artTexMat(
+    `blueprint:${order.join('')}`, drawnPaper, artManifest().images['blueprint-paper'], 768, 560,
+    (c, w, h, img) => drawBlueprint(c, w, h, order, hex(palette.night), hex(palette.paper), img),
+  );
   mesh(box(BW - 0.04, BH - 0.06, 0.003), paper, board, 0, BH / 2 + 0.015, 0.002);
   for (const [x, y] of [[-0.21, 0.33], [0.21, 0.33]] as const) {
     mesh(box(0.016, 0.016, 0.01), brass, board, x, y, 0.006);

@@ -7,7 +7,7 @@ import { createPalette } from '../../src/scene/palette';
 import { getPrefab } from '../../src/scene/prefabs';
 import '../../src/scene/prefabs/all';
 import { generatedPainting } from '../../src/scene/prefabs/picture';
-import { buildRoom, SURFACE_TILE } from '../../src/scene/roomBuilder';
+import { buildRoom, SURFACE_TILE, WAINSCOT_HEIGHT } from '../../src/scene/roomBuilder';
 
 // The game uses a generated image only where src/art-manifest.ts lists one, and draws the rest.
 
@@ -58,9 +58,9 @@ describe('paintings: all or nothing', () => {
     for (const n of pictures) expect(generatedPainting(n, partial)).toBeNull();
   });
 
-  it('today (painting-2 missing) all three pictures stay code-drawn', () => {
+  it('the committed set is complete: every picture shows its generated painting', () => {
     expect(new Set(pictures.map((n) => n.params!.birds))).toEqual(new Set([2, 3, 5]));
-    for (const n of pictures) expect(generatedPainting(n, ART)).toBeNull();
+    for (const n of pictures) expect(generatedPainting(n, ART)).toBe(`art/painting-${n.params!.birds}.jpg`);
   });
 
   it('a generated painting keeps params.birds as the truth: userData and one bird marker per bird', () => {
@@ -145,5 +145,71 @@ describe('floor', () => {
     expect((later.material as THREE.MeshStandardMaterial).map).not.toBeNull();
     expect(frames).toBe(1);
     off();
+  });
+});
+
+describe('wood panelling', () => {
+  const wainscots = (room: THREE.Object3D): THREE.Mesh[] => {
+    const out: THREE.Mesh[] = [];
+    room.traverse((o) => {
+      if (o.userData.surface === 'wainscot') out.push(o as THREE.Mesh);
+    });
+    return out;
+  };
+
+  it('is absent without the wood texture', () => {
+    setArt({ manifest: empty, load: () => {} });
+    expect(wainscots(buildRoom(watchmaker, 'hall', palette, []).group)).toEqual([]);
+  });
+
+  it('with the texture: one panel per wall, part of the shell, standing on the floor', () => {
+    const loader = deferredLoader();
+    setArt({ manifest: { ...empty, textures: { wood: 'art/tex-wood.jpg' } }, load: loader.load.bind(loader) });
+    const room = buildRoom(watchmaker, 'hall', palette, []).group;
+    room.updateMatrixWorld(true);
+    const panels = wainscots(room);
+    expect(panels.length).toBe(4);
+    for (const p of panels) {
+      expect(p.name).toBe('shell'); // taps pass it by like the wall behind it
+      const box = new THREE.Box3().setFromObject(p);
+      expect(box.min.y).toBeCloseTo(0, 5);
+      expect(box.max.y).toBeCloseTo(WAINSCOT_HEIGHT, 5);
+    }
+    loader.finish();
+    expect((panels[0]!.material as THREE.MeshStandardMaterial).map).not.toBeNull();
+  });
+});
+
+describe('clock dial and blueprint paper', () => {
+  const artOf = (o: THREE.Object3D): string[] => {
+    const out = new Set<string>();
+    o.traverse((c) => {
+      const art = c instanceof THREE.Mesh ? (c.material as THREE.Material).userData.art : undefined;
+      if (art) out.add(art);
+    });
+    return [...out];
+  };
+  const withImages: ArtManifest = {
+    ...empty,
+    images: { 'clock-face': 'art/clock-face.jpg', 'blueprint-paper': 'art/blueprint-paper.jpg' },
+  };
+  const node = (prefab: string) => watchmaker.nodes.find((n) => n.prefab === prefab)!;
+
+  it('both clocks and the blueprint ask for their generated background', () => {
+    const loader = deferredLoader();
+    setArt({ manifest: withImages, load: loader.load.bind(loader) });
+    expect(artOf(getPrefab('wallClock')(node('wallClock'), palette).object)).toEqual(['art/clock-face.jpg']);
+    expect(artOf(getPrefab('grandfatherClock')(node('grandfatherClock'), palette).object)).toEqual(['art/clock-face.jpg']);
+    expect(artOf(getPrefab('blueprint')(node('blueprint'), palette).object)).toEqual(['art/blueprint-paper.jpg']);
+    expect(loader.urls.sort()).toEqual(['art/blueprint-paper.jpg', 'art/clock-face.jpg']);
+    loader.finish(); // an image the canvas cannot draw keeps the code-drawn version, without throwing
+  });
+
+  it('without the images nothing is loaded', () => {
+    const loader = deferredLoader();
+    setArt({ manifest: empty, load: loader.load.bind(loader) });
+    expect(artOf(getPrefab('wallClock')(node('wallClock'), palette).object)).toEqual([]);
+    expect(artOf(getPrefab('blueprint')(node('blueprint'), palette).object)).toEqual([]);
+    expect(loader.urls).toEqual([]);
   });
 });

@@ -17,8 +17,11 @@ describe('art manifest', () => {
     for (const u of urls) expect(u).toMatch(/^art\/[a-z0-9-]+\.(png|jpg)$/);
   });
 
-  it('does not use the rejected first tex-wall.png', () => {
-    expect('wall' in ART.textures).toBe(false);
+  it('holds the complete set: five items, three paintings, three textures, two images', () => {
+    expect(Object.keys(ART.items).sort()).toEqual(['clock-hand', 'gear', 'key-brass', 'key-iron', 'key-small']);
+    expect(Object.keys(ART.paintings)).toEqual(['2', '3', '5']);
+    expect(Object.keys(ART.textures).sort()).toEqual(['floor', 'wall', 'wood']);
+    expect(Object.keys(ART.images).sort()).toEqual(['blueprint-paper', 'clock-face']);
   });
 });
 

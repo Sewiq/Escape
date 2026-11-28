@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Palette } from '../api';
-import { box, circle, cyl, geo, hex, mesh, texMat } from './shared';
+import { artManifest } from '../art';
+import { artTexMat, box, circle, cyl, geo, hex, mesh, texMat } from './shared';
 
 // A readable clock face shared by grandfatherClock and wallClock: cream dial, 12 bold ticks,
 // numerals 12/3/6/9, a short broad hour hand and a long thin minute hand.
@@ -33,6 +34,24 @@ function handGeometry(kind: 'hour' | 'minute'): THREE.BufferGeometry {
   });
 }
 
+// Numerals 12/3/6/9, always drawn in code so they read the same on every dial.
+function numerals(c: CanvasRenderingContext2D, w: number): void {
+  const cx = w / 2;
+  c.fillStyle = '#2b1d12';
+  c.font = `bold ${Math.round(w * 0.13)}px Georgia, 'Times New Roman', serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const labels: [string, number][] = [['12', 0], ['3', 3], ['6', 6], ['9', 9]];
+  for (const [t, h] of labels) {
+    const a = (h / 12) * Math.PI * 2;
+    c.fillText(t, cx + Math.sin(a) * w * 0.29, cx - Math.cos(a) * w * 0.29 + w * 0.008);
+  }
+}
+
+// The generated dial (art/clock-face.png) has its brass rim at this share of the image half-width;
+// the image is enlarged so that the rim lands on the edge of the disc.
+const ART_DIAL_RADIUS = 0.93;
+
 export interface ClockFace {
   group: THREE.Group;
   hour: THREE.Object3D;
@@ -45,7 +64,7 @@ export function clockFace(palette: Palette, radius: number): ClockFace {
   const group = new THREE.Group();
   group.scale.setScalar(radius);
 
-  const dialMat = texMat('clock-dial', palette, palette.paper, 512, 512, (c, w) => {
+  const drawnDial = texMat('clock-dial', palette, palette.paper, 512, 512, (c, w) => {
     c.fillStyle = hex(palette.paper);
     c.fillRect(0, 0, w, w);
     const cx = w / 2;
@@ -63,16 +82,15 @@ export function clockFace(palette: Palette, radius: number): ClockFace {
       c.arc(cx + Math.sin(a) * w * 0.43, cx - Math.cos(a) * w * 0.43, 3, 0, Math.PI * 2);
       c.fill();
     }
-    c.fillStyle = '#2b1d12';
-    c.font = `bold ${Math.round(w * 0.13)}px Georgia, 'Times New Roman', serif`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    const labels: [string, number][] = [['12', 0], ['3', 3], ['6', 6], ['9', 9]];
-    for (const [t, h] of labels) {
-      const a = (h / 12) * Math.PI * 2;
-      c.fillText(t, cx + Math.sin(a) * w * 0.29, cx - Math.cos(a) * w * 0.29 + w * 0.008);
-    }
+    numerals(c, w);
   }, { glow: 0.35 });
+  const dialMat = artTexMat('clock-dial', drawnDial, artManifest().images['clock-face'], 512, 512, (c, w, _h, img) => {
+    c.fillStyle = hex(palette.paper);
+    c.fillRect(0, 0, w, w);
+    const s = w / ART_DIAL_RADIUS;
+    c.drawImage(img, (w - s) / 2, (w - s) / 2, s, s);
+    numerals(c, w);
+  });
 
   const dial = mesh(circle(1, 40), dialMat, group);
   // UV of CircleGeometry maps the disc onto the full texture square, so the drawing lines up.

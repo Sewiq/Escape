@@ -7,13 +7,20 @@ export const ART = {
     'clock-hand': 'art/item-clock-hand.png',
     gear: 'art/item-gear.png',
     'key-iron': 'art/item-key-iron.png',
+    'key-brass': 'art/item-key-brass.png',
   },
   paintings: {
+    2: 'art/painting-2.jpg',
     3: 'art/painting-3.jpg',
     5: 'art/painting-5.jpg',
   },
   textures: {
     floor: 'art/tex-floor.jpg',
+    wall: 'art/tex-wall.jpg',
+    wood: 'art/tex-wood.jpg',
   },
-  images: {},
+  images: {
+    'clock-face': 'art/clock-face.jpg',
+    'blueprint-paper': 'art/blueprint-paper.jpg',
+  },
 } as const;
