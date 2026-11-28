@@ -42,8 +42,12 @@ function shell(size: [number, number, number], palette: Palette): THREE.Group {
   const right = plane(d, h, palette.wall);
   right.rotation.y = -Math.PI / 2;
   right.position.set(w / 2, h / 2, 0);
-  for (const m of [floor, ceiling, backWall, left, right]) m.name = 'shell';
-  g.add(floor, ceiling, backWall, left, right);
+  // Behind the player: nothing on it, but the wide look-around range sweeps across it.
+  const front = plane(w, h, palette.wall);
+  front.rotation.y = Math.PI;
+  front.position.set(0, h / 2, d / 2);
+  for (const m of [floor, ceiling, backWall, left, right, front]) m.name = 'shell';
+  g.add(floor, ceiling, backWall, left, right, front);
 
   const hemi = new THREE.HemisphereLight(0xfff1dc, palette.shadow, 1.5);
   const lamp = new THREE.PointLight(palette.lampGlow, 2.5, 0, 1);

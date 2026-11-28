@@ -75,4 +75,6 @@ export const pl: Record<TextKey, string> = {
   'ui.inventory': 'Ekwipunek',
   'ui.unitMin': 'min',
   'ui.unitHour': 'godz.',
+  'ui.lookLeft': 'Rozejrzyj się w lewo',
+  'ui.lookRight': 'Rozejrzyj się w prawo',
 };

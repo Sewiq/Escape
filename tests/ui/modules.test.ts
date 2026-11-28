@@ -9,6 +9,7 @@ import { mountDialPad } from '../../src/ui/dialPad';
 import { mountHintPanel } from '../../src/ui/hintPanel';
 import { mountHud } from '../../src/ui/hud';
 import { mountEndScreen } from '../../src/ui/endScreen';
+import { mountLookButtons } from '../../src/ui/lookButtons';
 import { fakeScene, makeGame, must, playUntil, q, tap } from './helpers';
 
 const node = (id: string) => {
@@ -239,6 +240,34 @@ describe('hud', () => {
   });
 });
 
+describe('look buttons', () => {
+  it('turn the view 35° per tap, disable at the limit and hide in close-ups', () => {
+    const { game } = makeGame();
+    const scene = fakeScene(game);
+    mountLookButtons(root, { scene });
+    const left = must(root, '[data-ui="look-left"]') as HTMLButtonElement;
+    const right = must(root, '[data-ui="look-right"]') as HTMLButtonElement;
+    expect(left.getAttribute('aria-label')).toBe(t('ui.lookLeft'));
+    expect(right.getAttribute('aria-label')).toBe(t('ui.lookRight'));
+    expect(left.disabled || right.disabled).toBe(false);
+
+    left.click();
+    expect(scene.look).toHaveBeenLastCalledWith(35);
+    left.click();
+    expect(scene.lookDeg).toBe(70);
+    expect(left.disabled).toBe(true);
+    expect(right.disabled).toBe(false);
+    right.click();
+    expect(scene.look).toHaveBeenLastCalledWith(-35);
+    expect(left.disabled).toBe(false);
+
+    scene.setFocus(['coat']);
+    expect(left.hidden && right.hidden).toBe(true);
+    scene.setFocus([]);
+    expect(left.hidden || right.hidden).toBe(false);
+  });
+});
+
 describe('end screen', () => {
   it('shows time, hints and a replay button', () => {
     const onReplay = vi.fn();
@@ -263,6 +292,7 @@ describe('destroy', () => {
       mountDialPad(root, { game, node: node('wall-clock-dial'), preview: vi.fn(), onClose: vi.fn() }),
       mountHintPanel(root, { game }),
       mountHud(root, { game, scene, onHint: vi.fn() }),
+      mountLookButtons(root, { scene }),
       mountEndScreen(root, { elapsedMs: 0, hintsUsed: 0, onReplay: vi.fn() }),
     ];
     expect(root.children.length).toBeGreaterThan(0);

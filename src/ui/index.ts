@@ -9,6 +9,7 @@ import { mountEndScreen } from './endScreen';
 import { mountHintPanel, type HintPanel } from './hintPanel';
 import { mountHud } from './hud';
 import { mountInventory } from './inventory';
+import { mountLookButtons } from './lookButtons';
 import { mountMenu } from './menu';
 import type { AudioLike, Mounted } from './types';
 
@@ -101,6 +102,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): Mounted {
     const hintPanel = mountHintPanel(layer, { game });
     hints = hintPanel;
     parts = [
+      mountLookButtons(layer, { scene }),
       mountHud(layer, {
         game,
         scene,

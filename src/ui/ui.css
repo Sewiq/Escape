@@ -127,6 +127,32 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
 
+/* ── Look-around chevrons at the screen edges ─────────── */
+
+.esc-look {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 64px;
+  margin-top: -32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brass-300);
+  background: rgba(36, 21, 12, 0.38);
+  border: 1px solid rgba(196, 154, 69, 0.45);
+  opacity: 0.85;
+  transition: opacity 150ms ease, transform 80ms ease;
+}
+.esc-look-left { left: var(--safe-l); border-left: 0; border-radius: 0 16px 16px 0; }
+.esc-look-right { right: var(--safe-r); border-right: 0; border-radius: 16px 0 0 16px; }
+.esc-look .esc-icon { width: 26px; height: 26px; }
+.esc-look:active { transform: scale(0.94); }
+.esc-look:disabled { opacity: 0.25; cursor: default; }
+.esc-look[hidden] { display: none; }
+.esc-ui:has(.esc-panel) .esc-look,
+.esc-ui.has-modal .esc-look { visibility: hidden; }
+
 /* ── Inventory: a wooden tray along the bottom ───────── */
 
 .esc-inv {

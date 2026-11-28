@@ -7,6 +7,8 @@ export type TapOutcome =
   | { kind: 'act'; node: Id }
   | { kind: 'ignore' };
 
+export type LookDir = 'left' | 'right';
+
 export interface ScreenRect { x: number; y: number; w: number; h: number }
 
 export interface SceneController {
@@ -16,6 +18,9 @@ export interface SceneController {
   onNodeAction(fn: (node: Id, part?: Id) => void): void;
   onNavChange(fn: (nav: NavState) => void): void;
   previewDial(node: Id, minutes: number): void; // live preview of clock hands while the dial pad is open
+  look(deltaYawDeg: number): void; // eased look-around turn; positive turns left, clamped to the view's range
+  canLook(dir: LookDir): boolean; // false at the limit of the look range in that direction
+  onLookChange(fn: () => void): void; // the look angle (or its range) changed: drag, look(), view change
   frameCount(): number; // number of frames rendered so far
   dispose(): void;
 }

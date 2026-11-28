@@ -20,6 +20,10 @@ export interface FakeScene extends SceneController {
   setFocus(focus: Id[]): void;
   act(node: Id, part?: Id): void;
   previewDial: ReturnType<typeof vi.fn> & SceneController['previewDial'];
+  look: ReturnType<typeof vi.fn> & SceneController['look'];
+  /** Current look angle in degrees (positive = left), clamped to ±maxLookDeg. */
+  lookDeg: number;
+  maxLookDeg: number;
   back: ReturnType<typeof vi.fn> & SceneController['back'];
   dispose: ReturnType<typeof vi.fn> & SceneController['dispose'];
 }
@@ -28,8 +32,9 @@ export function fakeScene(game: Game): FakeScene {
   let nav: NavState = { room: game.getState().room, focus: [] };
   const navFns: ((n: NavState) => void)[] = [];
   const actFns: ((node: Id, part?: Id) => void)[] = [];
+  const lookFns: (() => void)[] = [];
   const emit = () => navFns.forEach((f) => f(nav));
-  return {
+  const scene = {
     screenRect: () => null,
     getNav: () => nav,
     back: vi.fn(() => {
@@ -39,16 +44,26 @@ export function fakeScene(game: Game): FakeScene {
     onNodeAction: (fn) => void actFns.push(fn),
     onNavChange: (fn) => void navFns.push(fn),
     previewDial: vi.fn(),
+    lookDeg: 0,
+    maxLookDeg: 70,
+    look: vi.fn((d: number) => {
+      scene.lookDeg = Math.max(-scene.maxLookDeg, Math.min(scene.maxLookDeg, scene.lookDeg + d));
+      lookFns.forEach((f) => f());
+    }),
+    canLook: (dir: 'left' | 'right') =>
+      dir === 'left' ? scene.lookDeg < scene.maxLookDeg : scene.lookDeg > -scene.maxLookDeg,
+    onLookChange: (fn: () => void) => void lookFns.push(fn),
     frameCount: () => 0,
     dispose: vi.fn(),
     setFocus(focus) {
       nav = { ...nav, focus };
       emit();
     },
-    act(node, part) {
+    act(node: Id, part?: Id) {
       actFns.forEach((f) => f(node, part));
     },
   } as FakeScene;
+  return scene;
 }
 
 export function makeGame(opts: { storage?: StorageLike | null; resume?: boolean } = {}) {

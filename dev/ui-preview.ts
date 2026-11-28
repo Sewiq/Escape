@@ -16,6 +16,8 @@ function fakeScene(game: Game): PreviewScene {
   let nav: NavState = { room: game.getState().room, focus: [] };
   const navFns: ((n: NavState) => void)[] = [];
   const actFns: ((n: Id, p?: Id) => void)[] = [];
+  const lookFns: (() => void)[] = [];
+  let lookDeg = 0;
   return {
     screenRect: () => null,
     getNav: () => nav,
@@ -26,6 +28,12 @@ function fakeScene(game: Game): PreviewScene {
     onNodeAction: (fn) => void actFns.push(fn),
     onNavChange: (fn) => void navFns.push(fn),
     previewDial: (node, m) => console.log('previewDial', node, m),
+    look(d) {
+      lookDeg = Math.max(-70, Math.min(70, lookDeg + d));
+      lookFns.forEach((f) => f());
+    },
+    canLook: (dir) => (dir === 'left' ? lookDeg < 70 : lookDeg > -70),
+    onLookChange: (fn) => void lookFns.push(fn),
     frameCount: () => 0,
     dispose: () => {},
     setFocus(f) {

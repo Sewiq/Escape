@@ -33,6 +33,10 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
   const rig = new CameraRig(poseFor(nav));
   const actionListeners: ((node: Id, part?: Id) => void)[] = [];
   const navListeners: ((nav: NavState) => void)[] = [];
+  const lookListeners: (() => void)[] = [];
+  const emitLook = (): void => {
+    for (const fn of [...lookListeners]) fn();
+  };
 
   let frames = 0;
   let rafId = 0;
@@ -63,6 +67,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
     if (animate) rig.goTo(poseFor(nav));
     else rig.snap(poseFor(nav));
     for (const fn of [...navListeners]) fn(nav);
+    emitLook();
     requestRender();
   }
 
@@ -149,7 +154,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
   }
 
   function tapAt(x: number, y: number): void {
-    if (rig.transitioning || fading || lost) return;
+    if (rig.transitioning || rig.lookAnimating || fading || lost) return;
     const { list, targets } = candidates();
     const picked = pick(x, y, list);
     if (picked === null) return;
@@ -176,6 +181,7 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
     if (!down.dragging && Math.hypot(dx, e.clientY - down.y) >= TAP_MAX_MOVE) down.dragging = true;
     if (down.dragging && !rig.transitioning && !fading) {
       rig.setLook(down.look + dx * LOOK_PER_PX);
+      emitLook();
       requestRender();
     }
   };
@@ -312,6 +318,20 @@ export function createScene(canvas: HTMLCanvasElement, game: Game): SceneControl
     previewDial(node, minutes) {
       instanceFor(node)?.setDial?.(minutes);
       requestRender();
+    },
+    look(deltaYawDeg) {
+      if (rig.transitioning || fading || lost) return;
+      rig.lookTo(rig.lookGoal + (deltaYawDeg * Math.PI) / 180);
+      emitLook();
+      requestRender();
+    },
+    canLook(dir) {
+      const goal = rig.lookGoal;
+      const eps = 1e-6;
+      return dir === 'left' ? goal < rig.maxLook - eps : goal > -rig.maxLook + eps;
+    },
+    onLookChange(fn) {
+      lookListeners.push(fn);
     },
     frameCount: () => frames,
     dispose() {

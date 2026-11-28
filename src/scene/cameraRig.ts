@@ -5,7 +5,7 @@ import type { NodeDef, RoomDef } from '../engine/types';
 export interface Pose { position: THREE.Vector3; target: THREE.Vector3; maxLook: number }
 
 const DEG = Math.PI / 180;
-const ROOM_LOOK = 35 * DEG;
+const ROOM_LOOK = 70 * DEG; // side walls (doors, the code lock, pictures) need a wide turn in portrait
 const CLOSE_LOOK = 10 * DEG;
 const TRANSITION_MS = 400;
 // Close-ups of things lying on the floor look down at about 60°.
@@ -47,6 +47,7 @@ export class CameraRig {
   private to: Pose;
   private elapsed = 0;
   private look = 0; // radians, positive turns left
+  private lookAnim: { from: number; to: number; elapsed: number } | null = null;
 
   constructor(pose: Pose) {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 50);
@@ -62,6 +63,20 @@ export class CameraRig {
     return this.look;
   }
 
+  /** True while an eased look-around turn (lookTo) is running. */
+  get lookAnimating(): boolean {
+    return this.lookAnim !== null;
+  }
+
+  get maxLook(): number {
+    return this.to.maxLook;
+  }
+
+  /** Where the gaze ends up once a running turn finishes. */
+  get lookGoal(): number {
+    return this.lookAnim ? this.lookAnim.to : this.look;
+  }
+
   // Portrait phones are narrow: widen the vertical field of view so a room still fits sideways.
   setAspect(aspect: number): void {
     const minHFov = 60 * DEG;
@@ -73,6 +88,7 @@ export class CameraRig {
 
   snap(pose: Pose): void {
     this.from = null;
+    this.lookAnim = null;
     this.to = pose;
     this.look = 0;
     this.apply(pose.position, pose.target);
@@ -83,17 +99,39 @@ export class CameraRig {
     this.from = { position: this.camera.position.clone(), target: current, maxLook: 0 };
     this.to = pose;
     this.look = 0;
+    this.lookAnim = null;
     this.elapsed = 0;
   }
 
   setLook(angle: number): void {
     if (this.transitioning) return;
-    this.look = Math.max(-this.to.maxLook, Math.min(this.to.maxLook, angle));
+    this.lookAnim = null;
+    this.look = this.clampLook(angle);
     this.apply(this.to.position, this.to.target);
+  }
+
+  /** Eased turn to `angle` (clamped to the current pose's range), same easing and duration as a transition. */
+  lookTo(angle: number): void {
+    if (this.transitioning) return;
+    const to = this.clampLook(angle);
+    if (to === this.look) {
+      this.lookAnim = null;
+      return;
+    }
+    this.lookAnim = { from: this.look, to, elapsed: 0 };
   }
 
   // Advances the transition; returns true while it is still running.
   update(dtMs: number): boolean {
+    if (this.lookAnim) {
+      const a = this.lookAnim;
+      a.elapsed += dtMs;
+      const t = Math.min(1, a.elapsed / TRANSITION_MS);
+      this.look = a.from + (a.to - a.from) * smooth(t);
+      this.apply(this.to.position, this.to.target);
+      if (t >= 1) this.lookAnim = null;
+      return this.lookAnim !== null;
+    }
     if (!this.from) return false;
     this.elapsed += dtMs;
     const t = Math.min(1, this.elapsed / TRANSITION_MS);
@@ -108,6 +146,10 @@ export class CameraRig {
       return false;
     }
     return true;
+  }
+
+  private clampLook(angle: number): number {
+    return Math.max(-this.to.maxLook, Math.min(this.to.maxLook, angle));
   }
 
   private currentTarget(): THREE.Vector3 {

@@ -44,6 +44,7 @@ export function svg(viewBox: string, inner: string, cls = 'esc-icon'): SVGSVGEle
 
 export const icons = {
   back: () => svg('0 0 24 24', '<path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+  forward: () => svg('0 0 24 24', '<path d="M9.5 5 16.5 12l-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
   hint: () =>
     svg(
       '0 0 24 24',
