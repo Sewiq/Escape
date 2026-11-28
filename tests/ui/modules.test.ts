@@ -40,6 +40,15 @@ describe('menu', () => {
     expect(onStart).toHaveBeenCalledWith(false);
   });
 
+  it('shows the workshop artwork behind the menu by a relative URL', () => {
+    const menu = mountMenu(root, { title: watchmaker.title, hasSave: false, onStart: vi.fn() });
+    const bg = must(root, '[data-ui="menu"] img.esc-menu-bg');
+    expect(bg.getAttribute('src')).toBe('menu-bg.jpg');
+    expect(bg.getAttribute('alt')).toBe('');
+    menu.destroy();
+    expect(q(root, 'img.esc-menu-bg')).toBeNull();
+  });
+
   it('offers Continue and Restart (with confirmation) when a save exists', () => {
     const onStart = vi.fn();
     mountMenu(root, { title: watchmaker.title, hasSave: true, onStart });

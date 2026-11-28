@@ -22,7 +22,8 @@ npm run e2e -- --trace off       # testy w przeglądarce na serwerze dewelopersk
 npm run e2e:pwa -- --trace off   # PWA na zbudowanej wersji: manifest, offline, obrót, podścieżka
 npm run build                    # sprawdzenie typów + build do dist/
 npx vite preview                 # podgląd zbudowanej wersji
-npm run icons                    # ikony PNG z public/icon.svg (po zmianie ikony)
+npm run icons                    # ikony PNG i favicon z art/icon.png (po zmianie ikony)
+npm run menu-bg                  # public/menu-bg.jpg (tło menu) z art/menu-bg.png
 ```
 
 Nigdy nie uruchamiaj `playwright install` — Chromium jest już zainstalowany w środowisku.
@@ -42,6 +43,13 @@ Zapis gry jest sprawdzany względem poziomu (pokój, przedmioty, węzły, częś
 podpowiedzi); niezgodny zapis menu pomija i nie proponuje „Kontynuuj". Po zmianie identyfikatorów
 pokoi, przedmiotów, węzłów lub części w istniejącym domu podbij `SAVE_VERSION` w `src/app/save.ts`,
 żeby stare zapisy zostały odrzucone wprost.
+
+## Grafiki
+
+Źródła grafik zatwierdzonych przez właściciela leżą w `art/`: `icon.png` (ikona aplikacji, z niej
+`npm run icons` robi ikony PWA, ikonę dla iOS i favicon), `menu-bg.png` (warsztat za menu startowym,
+`npm run menu-bg` robi z niego `public/menu-bg.jpg`) i `promo.png` (grafika promocyjna 1376 × 768,
+w grze nieużywana). Wygenerowane pliki w `public/` są w repozytorium.
 
 ## Architektura
 

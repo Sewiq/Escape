@@ -42,8 +42,10 @@ describe('mountApp', () => {
   it('starting mounts HUD, inventory and opens pads for code/dial nodes', () => {
     const h = appHarness();
     mountApp(root, h.deps);
+    expect(q(root, 'img.esc-menu-bg')).not.toBeNull();
     tap(root, '[data-ui="start"]');
     expect(h.current().resume).toBe(false);
+    expect(q(root, 'img.esc-menu-bg')).toBeNull(); // the artwork belongs to the menu only
     expect(q(root, '[data-ui="hud"]')).not.toBeNull();
     expect(q(root, '[data-ui="inventory"]')).not.toBeNull();
     const { game, scene } = h.current();

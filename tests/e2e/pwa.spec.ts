@@ -63,6 +63,10 @@ test('manifest is served with portrait orientation and its icons resolve', async
   }
   const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
   expect((await request.get(new URL(touchIcon!, page.url()).href)).status()).toBe(200);
+  const favicon = await page.locator('link[rel="icon"]').getAttribute('href');
+  const fav = await request.get(new URL(favicon!, page.url()).href);
+  expect(fav.status()).toBe(200);
+  expect(fav.headers()['content-type']).toContain('image/png');
 });
 
 test('after the first visit the game starts offline', async ({ page, context }) => {
@@ -111,6 +115,9 @@ test('from the sub-path the game also starts offline', async ({ page, context })
   await page.reload();
   await expect(menu(page)).toBeVisible();
   expect(page.url()).toBe(SUB_URL);
+  // the menu artwork comes from the precache too
+  const bg = page.locator('.esc-menu-bg');
+  await expect.poll(() => bg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(768);
   expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await context.setOffline(false);
 });

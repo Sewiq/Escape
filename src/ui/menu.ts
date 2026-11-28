@@ -16,7 +16,9 @@ export function mountMenu(root: HTMLElement, deps: MenuDeps): Mounted {
     el('h1', { class: 'esc-title', text: t(deps.title) }),
     actions,
   ]);
-  const view = el('div', { class: 'esc-modal esc-menu', 'data-ui': 'menu' }, [card]);
+  // The workshop artwork behind the start menu only; a relative URL, so it loads under any sub-path.
+  const backdrop = el('img', { class: 'esc-menu-bg', src: 'menu-bg.jpg', alt: '', 'aria-hidden': 'true', decoding: 'async' });
+  const view = el('div', { class: 'esc-modal esc-menu', 'data-ui': 'menu' }, [backdrop, card]);
 
   const primary = (key: TextKey, ui: string, onTap: () => void) =>
     button({ class: 'esc-btn esc-btn-primary', 'data-ui': ui }, [t(key)], onTap);

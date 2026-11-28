@@ -406,6 +406,36 @@ button.esc-slot.is-selected {
     linear-gradient(rgba(16, 20, 38, 0.72), rgba(24, 14, 8, 0.92));
   animation: esc-fade 220ms ease-out;
 }
+/* Start menu: the workshop artwork, lamp and machine kept in view above the card, darkened
+   towards the bottom so the cream card and its title read cleanly. */
+.esc-menu {
+  overflow: hidden;
+  background: #120c08;
+}
+.esc-menu-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  pointer-events: none;
+  user-select: none;
+}
+.esc-menu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    rgba(18, 12, 8, 0.15) 0%,
+    rgba(18, 12, 8, 0) 18%,
+    rgba(18, 12, 8, 0) 50%,
+    rgba(18, 12, 8, 0.7) 66%,
+    rgba(18, 12, 8, 0.92) 100%
+  );
+}
+.esc-menu .esc-card { position: relative; z-index: 1; }
 .esc-card {
   width: min(100%, 400px);
   padding: 26px 22px 22px;

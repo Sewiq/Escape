@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false, // src/app/pwa.ts registers the worker
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webmanifest,woff2}'],
         navigateFallback: 'index.html',
         // Scoped to this registration: workbox-precaching (utils/deleteOutdatedCaches.js) only deletes
         // caches whose name contains "-precache-" AND self.registration.scope, so sibling sites on the
