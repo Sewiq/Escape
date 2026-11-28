@@ -46,10 +46,39 @@ pokoi, przedmiotów, węzłów lub części w istniejącym domu podbij `SAVE_VER
 
 ## Grafiki
 
-Źródła grafik zatwierdzonych przez właściciela leżą w `art/`: `icon.png` (ikona aplikacji, z niej
-`npm run icons` robi ikony PWA, ikonę dla iOS i favicon), `menu-bg.png` (warsztat za menu startowym,
-`npm run menu-bg` robi z niego `public/menu-bg.jpg`) i `promo.png` (grafika promocyjna 1376 × 768,
-w grze nieużywana). Wygenerowane pliki w `public/` są w repozytorium.
+Wszystkie obrazki 2D w grze mają pochodzić z generatora grafik („AGY"); meble 3D zostają budowane
+w kodzie. Źródła leżą w `art/` i `art/batch2/` i są w repozytorium.
+
+- `art/icon.png` — ikona aplikacji; `npm run icons` robi z niej ikony PWA, ikonę dla iOS i favicon.
+- `art/menu-bg.png` — warsztat za menu startowym; `npm run menu-bg` robi `public/menu-bg.jpg`.
+- `art/promo.png` — grafika promocyjna 1376 × 768, w grze nieużywana.
+- `art/batch2/` — grafiki w grze. `npm run art` robi z nich małe pliki w `public/art/` (ikony
+  przedmiotów 256 × 256 PNG z przyciętym marginesem tła, obrazy do 800 px szerokości JPEG, tekstury
+  512 × 512 JPEG, każdy plik do 120 KB) i zapisuje `src/art-manifest.ts`, czyli listę grafik, które
+  istnieją. Wszystko, czego brakuje, gra rysuje dalej po staremu w kodzie.
+
+Oczekiwane nazwy plików w `art/batch2/` (dokładnie takie):
+
+| Plik | Co to jest | Stan |
+| --- | --- | --- |
+| `item-key-small.png`, `item-clock-hand.png`, `item-gear.png`, `item-key-iron.png` | ikony przedmiotów (1024², jeden przedmiot na jednolitym kremowym tle) | są, używane w ekwipunku |
+| `item-key-brass.png` | ikona mosiężnego klucza | **brak** — na razie rysunek SVG |
+| `painting-3.png`, `painting-5.png` | pejzaże 1200 × 896 z 3 i 5 ptakami | są, ale czekają na `painting-2.png` |
+| `painting-2.png` | pejzaż z 2 ptakami | **brak** |
+| `tex-floor.png` | deski podłogi (1024², kafelkowana) | jest, używana na podłodze |
+| `tex-wall.png` | tekstura ściany | obecna jest odrzucona (zła jakość); **czeka na lepszą** |
+| `tex-wood.png` | tekstura drewna | **brak** (po dodaniu trafi do manifestu; meble jej jeszcze nie używają) |
+| `clock-face.png` | tarcza zegara bez wskazówek | **brak** (j.w., zegary jej jeszcze nie używają) |
+| `blueprint-paper.png` | papier planu maszyny | **brak** (j.w., plan jeszcze jej nie używa) |
+
+Po dorzuceniu brakującego pliku pod tą nazwą wystarczy `npm run art` (i commit `public/art/` oraz
+`src/art-manifest.ts`). Ikony przedmiotów, podłoga i ściany od razu biorą nową grafikę.
+
+Obrazy na ścianie przedpokoju działają na zasadzie **wszystko albo nic**: gra pokazuje wygenerowane
+pejzaże tylko wtedy, gdy jest pejzaż dla każdej liczby ptaków użytej na obrazach domu (dziś 2, 3 i
+5), żeby nie mieszać dwóch stylów obok siebie. Liczba ptaków to wskazówka do zagadki, więc pejzaż
+`painting-N.png` musi mieć dokładnie N wyraźnych ptaków. Odrzucony plik wpisuje się do listy `SKIP`
+w `scripts/make-art.mjs` (po skrócie SHA-256, więc lepsza wersja pod tą samą nazwą przejdzie sama).
 
 ## Architektura
 

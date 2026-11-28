@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import type { Game } from '../../src/app/game';
 import type { SceneController } from '../../src/scene/api';
+import { ART } from '../../src/art-manifest';
 
 // Runs against the production build: npm run e2e:pwa (playwright.pwa.config.ts).
 // The same dist/, served only under a sub-path by scripts/serve-dist.mjs (port set in that config).
@@ -119,6 +120,21 @@ test('from the sub-path the game also starts offline', async ({ page, context })
   const bg = page.locator('.esc-menu-bg');
   await expect.poll(() => bg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(768);
   expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await context.setOffline(false);
+});
+
+test('the generated artwork is precached and loads offline from the sub-path', async ({ page, context }) => {
+  const urls = Object.values(ART).flatMap((group) => Object.values(group) as string[]);
+  expect(urls.length).toBeGreaterThan(0);
+  await page.goto(SUB_URL);
+  await expect(menu(page)).toBeVisible();
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  const sizes = await page.evaluate(
+    (list) => Promise.all(list.map(async (u) => (await fetch(u)).ok && (await (await fetch(u)).blob()).size)),
+    urls,
+  );
+  for (const [i, size] of sizes.entries()) expect(size, urls[i]).toBeGreaterThan(1000);
   await context.setOffline(false);
 });
 

@@ -11,7 +11,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false, // src/app/pwa.ts registers the worker
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webmanifest,woff2}'],
+        // Includes public/art/* (generated artwork, npm run art), so it works offline too.
+        // Whole precache ≈ 2.0 MB, of which the artwork ≈ 0.46 MB.
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webmanifest,woff2}', 'art/*.{png,jpg}'],
         navigateFallback: 'index.html',
         // Scoped to this registration: workbox-precaching (utils/deleteOutdatedCaches.js) only deletes
         // caches whose name contains "-precache-" AND self.registration.scope, so sibling sites on the
