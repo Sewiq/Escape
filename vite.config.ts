@@ -13,6 +13,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: 'index.html',
+        // Scoped to this registration: workbox-precaching (utils/deleteOutdatedCaches.js) only deletes
+        // caches whose name contains "-precache-" AND self.registration.scope, so sibling sites on the
+        // same origin (other /<repo>/ paths) keep their precaches.
         cleanupOutdatedCaches: true,
         clientsClaim: true, // the first visit is already controlled, so it works offline right away
         skipWaiting: true,
