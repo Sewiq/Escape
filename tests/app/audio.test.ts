@@ -66,9 +66,11 @@ describe('no Web Audio', () => {
 describe('with fake AudioContext', () => {
   const g = globalThis as Record<string, unknown>;
   let oscillators = 0;
+  let resumes = 0;
 
-  function install() {
+  function install(opts: { state?: string; resume?: () => Promise<void> } = {}) {
     oscillators = 0;
+    resumes = 0;
     const param = () => ({
       value: 0,
       setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
@@ -78,9 +80,9 @@ describe('with fake AudioContext', () => {
     g.AudioContext = class {
       currentTime = 0;
       sampleRate = 44100;
-      state = 'running';
+      state = opts.state ?? 'running';
       destination = {};
-      resume() { return Promise.resolve(); }
+      resume() { resumes++; return opts.resume ? opts.resume() : Promise.resolve(); }
       createGain() { return { ...node(), gain: param() }; }
       createOscillator() { oscillators++; return { ...node(), type: 'sine', frequency: param(), detune: param() }; }
       createBiquadFilter() { return { ...node(), type: 'lowpass', frequency: param(), Q: param(), gain: param() }; }
@@ -106,6 +108,32 @@ describe('with fake AudioContext', () => {
     for (const n of ['tap', 'take', 'unlock', 'reject', 'tick', 'gear', 'win'] as const) {
       expect(() => a.play(n)).not.toThrow();
     }
+  });
+  it('resumes a context the browser suspended (e.g. after backgrounding) on play', () => {
+    install({ state: 'suspended' });
+    const a = createAudio(null);
+    a.unlock();
+    const afterUnlock = resumes;
+    a.play('take');
+    expect(resumes).toBe(afterUnlock + 1);
+    a.play('tick');
+    expect(resumes).toBe(afterUnlock + 2);
+  });
+  it('also resumes an interrupted context and ignores a rejected resume', async () => {
+    install({ state: 'interrupted', resume: () => Promise.reject(new Error('not allowed')) });
+    const a = createAudio(null);
+    a.unlock();
+    const afterUnlock = resumes;
+    expect(() => a.play('take')).not.toThrow();
+    expect(resumes).toBe(afterUnlock + 1);
+    await new Promise((r) => setTimeout(r, 0)); // a rejection would surface as unhandled here
+  });
+  it('does not call resume when the context is running', () => {
+    install();
+    const a = createAudio(null);
+    a.unlock();
+    a.play('take');
+    expect(resumes).toBe(0);
   });
   it('creates no oscillators when muted', () => {
     install();
