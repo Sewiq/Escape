@@ -82,6 +82,41 @@ describe('mountApp', () => {
     expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', 60);
   });
 
+  it('dial pad previews its start value on open and clears the preview when closed unsolved', () => {
+    const h = appHarness();
+    mountApp(root, h.deps);
+    tap(root, '[data-ui="start"]');
+    const { game, scene } = h.current();
+    for (const a of watchmaker.solution) {
+      if (a.type === 'setDial') break;
+      game.dispatch(a);
+    }
+    scene.act('wall-clock-dial');
+    expect(must(root, '[data-ui="readout"]').textContent).toBe('12:00');
+    expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', 0);
+    tap(root, '[data-ui="h+1"]');
+    tap(root, '[data-ui="close"]');
+    expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
+    expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
+
+    // closing by tapping something else also clears it
+    scene.act('wall-clock-dial');
+    tap(root, '[data-ui="m+5"]');
+    scene.act('rug');
+    expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
+    expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
+
+    // solving keeps the solved time on the clock: no clearing afterwards
+    scene.act('wall-clock-dial');
+    for (let i = 0; i < 4; i++) tap(root, '[data-ui="h+1"]');
+    for (let i = 0; i < 7; i++) tap(root, '[data-ui="m+5"]');
+    scene.previewDial.mockClear();
+    tap(root, '[data-ui="confirm"]');
+    expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
+    expect(game.getState().solved).toContain('wall-clock-dial');
+    expect(scene.previewDial).not.toHaveBeenCalledWith('wall-clock-dial', null);
+  });
+
   it('back button follows the scene focus', () => {
     const h = appHarness();
     mountApp(root, h.deps);

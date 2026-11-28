@@ -17,7 +17,7 @@ export interface SceneController {
   back(): void;
   onNodeAction(fn: (node: Id, part?: Id) => void): void;
   onNavChange(fn: (nav: NavState) => void): void;
-  previewDial(node: Id, minutes: number): void; // live preview of clock hands while the dial pad is open
+  previewDial(node: Id, minutes: number | null): void; // live preview of clock hands while the dial pad is open; null ends it
   look(deltaYawDeg: number): void; // eased look-around turn; positive turns left, clamped to the view's range
   canLook(dir: LookDir): boolean; // false at the limit of the look range in that direction
   onLookChange(fn: () => void): void; // the look angle (or its range) changed: drag, look(), view change
@@ -42,7 +42,7 @@ export interface PrefabInstance {
   parts?: Record<Id, THREE.Object3D>;
   onEvent?(e: GameEvent, done: () => void): void;
   setState?(solved: boolean): void;
-  setDial?(minutes: number): void; // clocks: show this time on the hands
+  setDial?(minutes: number | null): void; // clocks: show this time on the hands; null = back to the clock's own display for its current state
   update?(dtMs: number): boolean; // advance running animations; return true while still animating
 }
 

@@ -7,8 +7,8 @@ import type { Mounted } from './types';
 export interface DialPadDeps {
   game: Game;
   node: NodeDef;
-  /** Called on every change with minutes 0..719 (live preview on the 3D clock). */
-  preview(minutes: number): void;
+  /** Live preview on the 3D clock: minutes 0..719 on open and on every change; null when closed unsolved. */
+  preview(minutes: number | null): void;
   onClose(): void;
 }
 
@@ -24,6 +24,7 @@ export function formatDial(minutes: number): string {
 export function mountDialPad(root: HTMLElement, deps: DialPadDeps): Mounted {
   const { game, node } = deps;
   let minutes = 0;
+  let solved = false;
 
   const panel = el('div', { class: 'esc-panel esc-dial', 'data-ui': 'dial-pad', role: 'dialog', 'aria-modal': 'false' });
   const shake = shaker(panel);
@@ -57,7 +58,10 @@ export function mountDialPad(root: HTMLElement, deps: DialPadDeps): Mounted {
 
   const confirm = (): void => {
     const events = game.dispatch({ type: 'setDial', node: node.id, minutes });
-    if (events.some((e) => e.type === 'solved' && e.node === node.id)) deps.onClose();
+    if (events.some((e) => e.type === 'solved' && e.node === node.id)) {
+      solved = true;
+      deps.onClose();
+    }
     else if (events.some((e) => e.type === 'rejected')) shake.shake();
   };
 
@@ -77,10 +81,15 @@ export function mountDialPad(root: HTMLElement, deps: DialPadDeps): Mounted {
   );
   render();
   root.append(panel);
+  deps.preview(minutes); // the 3D clock shows what the readout shows
+  let open = true;
   return {
     destroy() {
+      if (!open) return;
+      open = false;
       shake.dispose();
       panel.remove();
+      if (!solved) deps.preview(null); // back to the clock's own unsolved display
     },
   };
 }
