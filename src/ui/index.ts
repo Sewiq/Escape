@@ -45,6 +45,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
   let parts: Mounted[] = [];
   let hints: HintPanel | null = null;
   let pad: Mounted | null = null;
+  let padNode: Id | null = null; // the node whose code/dial pad is open
   let modal: Mounted | null = null;
   let offGame: (() => void) | null = null;
 
@@ -65,6 +66,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
   const closePad = (): void => {
     pad?.destroy();
     pad = null;
+    padNode = null;
   };
   const closePanels = (): void => {
     closePad();
@@ -96,17 +98,23 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
       node !== undefined &&
       !st.solved.includes(node.id) &&
       (node.enabledWhen ?? []).every((id) => st.solved.includes(id));
-    closePanels();
-    if (node && ready && kind === 'code') {
-      pad = mountCodePad(layer, { game, node, onClose: closePad });
-    } else if (node && ready && kind === 'dial') {
-      pad = mountDialPad(layer, {
-        game,
-        node,
-        preview: (m) => scene.previewDial(node.id, m),
-        onClose: closePad,
-      });
+    const opensPad = node !== undefined && ready && (kind === 'code' || kind === 'dial');
+    if (opensPad && padNode === node.id) return; // its pad is already open: keep the digits
+    if (node && opensPad) {
+      // another pad (and the hint panel) gives way to this one
+      closePanels();
+      pad =
+        kind === 'code'
+          ? mountCodePad(layer, { game, node, onClose: closePad })
+          : mountDialPad(layer, {
+              game,
+              node,
+              preview: (m) => scene.previewDial(node.id, m),
+              onClose: closePad,
+            });
+      padNode = node.id;
     } else if (part !== undefined) {
+      // actions without a pad leave an open pad and the hint panel alone
       game.dispatch({ type: 'press', node: nodeId, part });
     } else {
       game.dispatch({ type: 'tap', node: nodeId });
@@ -157,6 +165,7 @@ export function mountApp(root: HTMLElement, deps: AppDeps): MountedApp {
     ];
 
     offGame = game.subscribe((events, state) => {
+      if (events.some((e) => e.type === 'moved')) closePad(); // a pad belongs to the room it was opened in
       if (events.some((e) => e.type === 'escaped') && !modal) {
         closePanels();
         setModal(mountEndScreen(layer, {

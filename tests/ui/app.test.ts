@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../src/i18n';
 import { watchmaker } from '../../src/levels/watchmaker';
 import { mountApp } from '../../src/ui/index';
-import { appHarness, must, q, tap } from './helpers';
+import { appHarness, must, playUntil, q, tap } from './helpers';
 
 let root: HTMLElement;
 beforeEach(() => {
@@ -99,12 +99,16 @@ describe('mountApp', () => {
     expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
     expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
 
-    // closing by tapping something else also clears it
+    // tapping a pad-less node keeps the pad and its preview; walking away closes and clears it
     scene.act('wall-clock-dial');
     tap(root, '[data-ui="m+5"]');
     scene.act('rug');
+    expect(q(root, '[data-ui="dial-pad"]')).not.toBeNull();
+    expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', 5);
+    scene.act('door-hall-s');
     expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
     expect(scene.previewDial).toHaveBeenLastCalledWith('wall-clock-dial', null);
+    scene.act('door-study');
 
     // solving keeps the solved time on the clock: no clearing afterwards
     scene.act('wall-clock-dial');
@@ -141,6 +145,84 @@ describe('mountApp', () => {
     tap(root, '[data-ui="hint"]');
     tap(root, '[data-ui="hint"]');
     expect(must(root, '[data-ui="hint-step"]').textContent).toBe('3/3');
+  });
+
+  describe('scene actions and open panels', () => {
+    const wheelUp = (w: number, n: number): void => {
+      for (let i = 0; i < n; i++) tap(root, `[data-wheel="${w}"] [data-ui="up"]`);
+    };
+
+    it('an action on the node whose pad is open keeps the pad and its digits', () => {
+      const h = appHarness();
+      mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      const { scene } = h.current();
+      scene.act('study-lock');
+      const pad = must(root, '[data-ui="code-pad"]');
+      wheelUp(0, 3);
+      scene.act('study-lock');
+      expect(must(root, '[data-ui="code-pad"]')).toBe(pad);
+      expect(root.querySelectorAll('[data-ui="code-pad"]').length).toBe(1);
+      expect(must(root, '[data-wheel="0"] [data-ui="digit"]').textContent).toBe('3');
+    });
+
+    it('an action on a pad-less node leaves an open pad alone', () => {
+      const h = appHarness();
+      mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      const { game, scene } = h.current();
+      scene.act('study-lock');
+      wheelUp(1, 2);
+      scene.act('coat');
+      expect(game.getState().inventory).toContain('small-key');
+      expect(q(root, '[data-ui="code-pad"]')).not.toBeNull();
+      expect(must(root, '[data-wheel="1"] [data-ui="digit"]').textContent).toBe('2');
+      scene.act('bookshelf', 'blue');
+      expect(must(root, '[data-wheel="1"] [data-ui="digit"]').textContent).toBe('2');
+    });
+
+    it('an action on a pad-less node leaves the hint panel open', () => {
+      const h = appHarness();
+      mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      const { game, scene } = h.current();
+      tap(root, '[data-ui="hint"]');
+      scene.act('grandfather-clock');
+      expect(q(root, '[data-ui="hint-panel"]')).not.toBeNull();
+      scene.act('coat');
+      expect(game.getState().inventory).toContain('small-key');
+      expect(q(root, '[data-ui="hint-panel"]')).not.toBeNull();
+    });
+
+    it('opening a different pad replaces the current one', () => {
+      const h = appHarness();
+      const safe = {
+        id: 'safe', room: 'hall', prefab: 'codeLock', position: [0, 1, -2] as [number, number, number],
+        mechanism: { kind: 'code' as const, code: '12', effects: [] },
+      };
+      mountApp(root, { ...h.deps, level: { ...watchmaker, nodes: [...watchmaker.nodes, safe] } });
+      tap(root, '[data-ui="start"]');
+      const { scene } = h.current();
+      scene.act('study-lock');
+      wheelUp(0, 4);
+      scene.act('safe');
+      expect(root.querySelectorAll('[data-ui="code-pad"]').length).toBe(1);
+      expect(root.querySelectorAll('[data-ui="code-pad"] [data-wheel]').length).toBe(2);
+      expect(must(root, '[data-wheel="0"] [data-ui="digit"]').textContent).toBe('0');
+    });
+
+    it('walking into another room closes an open pad', () => {
+      const h = appHarness();
+      mountApp(root, h.deps);
+      tap(root, '[data-ui="start"]');
+      const { game, scene } = h.current();
+      playUntil(game, (a) => a.type === 'setDial');
+      scene.act('wall-clock-dial');
+      expect(q(root, '[data-ui="dial-pad"]')).not.toBeNull();
+      scene.act('door-hall-s');
+      expect(game.getState().room).toBe('hall');
+      expect(q(root, '[data-ui="dial-pad"]')).toBeNull();
+    });
   });
 
   it('shows the end screen after the solution and replays with a fresh session', () => {
