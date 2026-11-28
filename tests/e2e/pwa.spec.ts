@@ -103,6 +103,18 @@ test('the built game works from a hosting sub-path', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
+test('from the sub-path the game also starts offline', async ({ page, context }) => {
+  await page.goto(SUB_URL);
+  await expect(menu(page)).toBeVisible();
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(menu(page)).toBeVisible();
+  expect(page.url()).toBe(SUB_URL);
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await context.setOffline(false);
+});
+
 test('an idle scene renders no frames', async ({ page }) => {
   await page.goto('./?debug');
   await page.getByRole('button', { name: 'Zacznij grę' }).tap();
