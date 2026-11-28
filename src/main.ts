@@ -6,11 +6,8 @@ import { watchmaker } from './levels/watchmaker';
 import { createScene } from './scene/sceneController';
 import { mountApp, type AppDeps, type Mounted } from './ui/index';
 
-// ── COORDINATOR: real prefabs and item icons (static imports, added once the modules exist) ──
-// import './scene/prefabs/all';
-// import { iconFor } from './scene/itemIcons';
-const itemIcons: AppDeps['iconFor'] = undefined; // → `iconFor` from './scene/itemIcons'
-// ── end COORDINATOR ──
+import './scene/prefabs/all'; // registers the real furniture prefabs
+import { itemIcon } from './scene/itemIcons';
 
 const root = document.querySelector<HTMLElement>('#app');
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
@@ -64,7 +61,7 @@ const deps: AppDeps = {
     return { game, scene };
   },
   audio,
-  iconFor: itemIcons,
+  iconFor: itemIcon,
 };
 
 if (webglAvailable()) app = mountApp(root, deps);
