@@ -3,21 +3,9 @@
 import { createGame, type Game } from '../src/app/game';
 import { loadSave, safeStorage } from '../src/app/save';
 import type { Id } from '../src/engine/types';
-import { pl } from '../src/i18n/pl';
 import { watchmaker } from '../src/levels/watchmaker';
 import type { NavState, SceneController } from '../src/scene/api';
 import { mountApp } from '../src/ui/index';
-
-// Texts the UI needs that pl.ts does not have yet (preview only; real ones belong in pl.ts).
-const PREVIEW_TEXTS: Record<string, string> = {
-  'ui.ok': 'Zatwierdź',
-  'ui.close': 'Zamknij',
-  'ui.playAgain': 'Zagraj ponownie',
-  'ui.digitUp': 'Cyfra w górę',
-  'ui.digitDown': 'Cyfra w dół',
-  'ui.inventory': 'Ekwipunek',
-};
-for (const [k, v] of Object.entries(PREVIEW_TEXTS)) if (!(k in pl)) pl[k] = v;
 
 interface PreviewScene extends SceneController {
   setFocus(f: Id[]): void;

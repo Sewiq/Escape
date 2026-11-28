@@ -67,4 +67,12 @@ export const pl: Record<TextKey, string> = {
   'ui.noWebgl': 'Ta przeglądarka nie wyświetla grafiki 3D (WebGL). Spróbuj w innej przeglądarce lub na innym urządzeniu.',
   'ui.confirm': 'Zacząć od nowa? Obecny postęp przepadnie.',
   'ui.cancel': 'Anuluj',
+  'ui.ok': 'Zatwierdź',
+  'ui.close': 'Zamknij',
+  'ui.playAgain': 'Zagraj ponownie',
+  'ui.digitUp': 'Cyfra w górę',
+  'ui.digitDown': 'Cyfra w dół',
+  'ui.inventory': 'Ekwipunek',
+  'ui.unitMin': 'min',
+  'ui.unitHour': 'godz.',
 };

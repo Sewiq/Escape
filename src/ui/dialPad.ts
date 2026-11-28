@@ -68,10 +68,10 @@ export function mountDialPad(root: HTMLElement, deps: DialPadDeps): Mounted {
     button({ class: 'esc-close', 'data-ui': 'close', 'aria-label': t('ui.close') }, [icons.close()], deps.onClose),
     el('div', { class: 'esc-dial-top' }, [face, readout]),
     el('div', { class: 'esc-dial-grid' }, [
-      stepBtn('h-1', '−1 h', -60),
-      stepBtn('h+1', '+1 h', 60),
-      stepBtn('m-5', '−5 min', -5),
-      stepBtn('m+5', '+5 min', 5),
+      stepBtn('h-1', `−1 ${t('ui.unitHour')}`, -60),
+      stepBtn('h+1', `+1 ${t('ui.unitHour')}`, 60),
+      stepBtn('m-5', `−5 ${t('ui.unitMin')}`, -5),
+      stepBtn('m+5', `+5 ${t('ui.unitMin')}`, 5),
     ]),
     button({ class: 'esc-btn esc-btn-primary esc-confirm', 'data-ui': 'confirm' }, [icons.check(), t('ui.ok')], confirm),
   );
